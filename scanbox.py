@@ -1794,8 +1794,10 @@ def start_gpio_watcher():
 
     def _loop():
         down_since = {p: None for p in pins}
+        up_since = {p: None for p in pins}
         long_fired = {p: False for p in pins}
         cooldown_until = {p: 0.0 for p in pins}
+        release_debounce_s = 0.15
 
         while True:
             try:
@@ -1804,28 +1806,36 @@ def start_gpio_watcher():
                 states = read_states()
                 for p, is_down in states.items():
                     if is_down:
-                        if now < cooldown_until[p]:
-                            continue
                         if down_since[p] is None:
+                            if now < cooldown_until[p]:
+                                continue
                             down_since[p] = now
+                            up_since[p] = None
                             long_fired[p] = False
-                        elif not long_fired[p] and (now - down_since[p]) >= long_s:
-                            long_fired[p] = True
-                            cooldown_until[p] = now + 0.8
-                            execute_trigger(p, "long", "GPIO")
+                        else:
+                            up_since[p] = None
+                            if not long_fired[p] and (now - down_since[p]) >= long_s:
+                                long_fired[p] = True
+                                execute_trigger(p, "long", "GPIO")
                     else:
                         if down_since[p] is not None:
-                            held = now - down_since[p]
-                            was_long = long_fired[p]
-                            down_since[p] = None
-                            long_fired[p] = False
-                            if not was_long and held >= 0.06:
-                                cooldown_until[p] = now + 0.45
-                                execute_trigger(p, "short", "GPIO")
+                            if up_since[p] is None:
+                                up_since[p] = now
+                            elif (now - up_since[p]) >= release_debounce_s:
+                                held = up_since[p] - down_since[p]
+                                was_long = long_fired[p]
+                                down_since[p] = None
+                                up_since[p] = None
+                                long_fired[p] = False
+                                if was_long:
+                                    cooldown_until[p] = now + 0.5
+                                elif held >= 0.05:
+                                    cooldown_until[p] = now + 0.35
+                                    execute_trigger(p, "short", "GPIO")
             except Exception as e:
                 STATE.log(f"Errore lettura GPIO: {e}", "err")
                 time.sleep(1.0)
-            time.sleep(0.04)
+            time.sleep(0.02)
 
     threading.Thread(target=_loop, daemon=True).start()
 
