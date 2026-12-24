@@ -312,6 +312,22 @@
   },
   "patterns": [
     [
+      "^Disco libero: ([0-9]+(?:\\\\.[0-9]+)?) (MB|GB) · non presente \\\\(Linux PC\\\\)$",
+      "Free disk: $1 $2 · GPIO not present (Linux PC)"
+    ],
+    [
+      "^Disco libero: ([0-9]+(?:\\\\.[0-9]+)?) (MB|GB) · disattivo \\\\(gpiod non installato\\\\)$",
+      "Free disk: $1 $2 · GPIO disabled (gpiod not installed)"
+    ],
+    [
+      "^Disco libero: ([0-9]+(?:\\\\.[0-9]+)?) (MB|GB) · (.+)$",
+      "Free disk: $1 $2 · $3"
+    ],
+    [
+      "^/dev/shm: ([0-9]+(?:\\\\.[0-9]+)?) (MB|GB)$",
+      "/dev/shm: $1 $2"
+    ],
+    [
       "^SD libera:\\s*(.+)$",
       "Free SD: $1"
     ],

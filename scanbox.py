@@ -700,6 +700,9 @@ def _detect_gpio_chip():
                 return ch
         except Exception:
             pass
+    # Su PC x86 senza device-tree non usa il gpiochip interno del chipset (es. pinctrl_amd)
+    if not Path("/proc/device-tree/model").exists():
+        return None
     return "/dev/gpiochip0" if Path("/dev/gpiochip0").exists() else chips[0]
 
 
@@ -1927,7 +1930,7 @@ def start_gpio_watcher():
             read_states = lambda: {p: (GPIO.input(p) == 0) for p in pins}
             STATE.gpio_backend = "RPi.GPIO"
         except Exception as e_rpi:
-            STATE.gpio_backend = f"disattivo ({e_gpiod} / {e_rpi})"
+            STATE.gpio_backend = "disattivo (gpiod non installato)"
             STATE.log(f"GPIO non attivi: {STATE.gpio_backend}", "warn")
             return
 
@@ -3821,7 +3824,7 @@ HTML_PAGE = r"""<!doctype html>
           </svg>
           <span class="wf-ssid" id="footerWifiSsid">--</span>
         </div>
-        <div class="muted" id="sideSys">SD libera: -- MB</div>
+        <div class="muted" id="sideSys">Disco libero: --</div>
       </div>
       <div class="lamp-timer-pill" id="footerLampTimer" title="Countdown spegnimento automatico lampada CCFL">
         <span class="dot" id="fltDot"></span>
@@ -4023,8 +4026,8 @@ HTML_PAGE = r"""<!doctype html>
             <span class="tag" id="tRamPct">--%</span>
           </div>
           <div class="kpi-label">Memoria RAM</div>
-          <div class="kpi-val" id="kRam">-- MB</div>
-          <div class="kpi-prev" id="kShm">/dev/shm: -- MB</div>
+          <div class="kpi-val" id="kRam">--</div>
+          <div class="kpi-prev" id="kShm">/dev/shm: --</div>
         </div>
 
         <div class="kpi">
@@ -4467,6 +4470,25 @@ let prevTopPdf = null;
 let lastPreviewTs = 0;
 let lastState = null;
 
+
+function fmtMem(mb, opts = {}) {
+  const n = Number(mb);
+  if (!Number.isFinite(n) || n < 0) return '--';
+  const unitSpace = opts.space !== false ? ' ' : '';
+  const decimals = opts.decimals ?? 1;
+  if (n >= 1024) {
+    const gb = n / 1024;
+    const label = opts.gbLabel || 'GB';
+    const val = (decimals === 0 || Number.isInteger(gb))
+      ? String(Math.round(gb))
+      : gb.toFixed(decimals).replace(/\.0$/, '');
+    return `${val}${unitSpace}${label}`;
+  }
+  const mbLabel = opts.mbLabel || (unitSpace ? 'MB' : 'M');
+  const val = Number.isInteger(n) ? String(n) : n.toFixed(1).replace(/\.0$/, '');
+  return `${val}${unitSpace}${mbLabel}`;
+}
+
 function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
 function toast(msg){
   const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
@@ -4785,7 +4807,7 @@ async function refresh(){
     // Sidebar & Topbar
     document.getElementById('sideDev').textContent = s.device;
     document.getElementById('sideDot').className = 'dot ' + (s.busy?'busy':(s.saned_active?'cyan':(s.last_error?'err':'ok')));
-    document.getElementById('sideSys').textContent = `SD libera: ${s.telemetry.sd_free_mb} MB · ${s.gpio}`;
+    document.getElementById('sideSys').textContent = `Disco libero: ${fmtMem(s.telemetry.sd_free_mb, {decimals:1})} · ${s.gpio}`;
 
     const ts = document.getElementById('topStatusTag');
     ts.className = 'tag ' + (s.busy?'warn':(s.saned_active?'cyan':(s.last_error?'err':'ok')));
@@ -4833,9 +4855,9 @@ async function refresh(){
     tt.className = 'tag ' + (t.temp_c>65?'err':(t.temp_c>55?'warn':'ok'));
 
     const ramPct = t.ram_total_mb ? Math.round(t.ram_used_mb*100/t.ram_total_mb) : 0;
-    document.getElementById('kRam').textContent = `${t.ram_used_mb}/${t.ram_total_mb}M`;
+    document.getElementById('kRam').textContent = `${fmtMem(t.ram_used_mb, {space:false, mbLabel:'M', gbLabel:'G', decimals:1})}/${fmtMem(t.ram_total_mb, {space:false, mbLabel:'M', gbLabel:'G', decimals:1})}`;
     document.getElementById('tRamPct').textContent = ramPct+'%';
-    document.getElementById('kShm').textContent = `/dev/shm: ${t.shm_used_mb} MB`;
+    document.getElementById('kShm').textContent = `/dev/shm: ${fmtMem(t.shm_used_mb, {decimals:1})}`;
 
     document.getElementById('kWifi').textContent = t.wifi_dbm!==null ? t.wifi_dbm+' dBm' : 'N/D';
     document.getElementById('tWifiPct').textContent = t.wifi_pct!==null ? t.wifi_pct+'%' : '--';
@@ -6087,7 +6109,7 @@ function updateFooterWifi(t, ssid){
   }
   el.classList.remove('lvl-0', 'lvl-1', 'lvl-2', 'lvl-3');
   el.classList.add('lvl-' + lvl);
-  const netName = (ssid && String(ssid).trim()) ? String(ssid).trim() : (lvl > 0 ? 'Wi-Fi' : 'Offline');
+  const netName = (ssid && String(ssid).trim()) ? String(ssid).trim() : (lvl > 0 ? 'Wi-Fi' : 'LAN');
   if(nameEl) nameEl.textContent = netName;
   el.title = (pct !== null || dbm !== null)
     ? `${netName} · ${pct !== null ? pct + '%' : '--'}${dbm !== null ? ' (' + dbm + ' dBm)' : ''}`
