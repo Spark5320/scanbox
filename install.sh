@@ -3,8 +3,8 @@ set -euo pipefail
 
 REPO="${SCANBOX_REPO:-Spark5320/scanbox}"
 INSTALL_DIR="${SCANBOX_DIR:-/opt/scanbox}"
+DEFAULT_PORT="${SCANBOX_PORT:-80}"
 SERVICE_NAME="scanbox"
-REQUIRED_PKGS=(curl tar python3 python3-pil sane-utils libsane1 usbutils)
 APT_UPDATED=0
 
 step() { echo -e "\n==> $1"; }
@@ -16,6 +16,95 @@ apt_update_once() {
     info "Updating APT package index..."
     apt-get update
     APT_UPDATED=1
+  fi
+}
+
+install_dependencies() {
+  if command -v apt-get >/dev/null 2>&1; then
+    local pkgs=(curl tar python3 python3-pil sane-utils libsane1 usbutils)
+    local missing=()
+    for pkg in "${pkgs[@]}"; do
+      if dpkg -s "$pkg" >/dev/null 2>&1; then
+        info "[OK] $pkg"
+      else
+        info "[MISSING] $pkg"
+        missing+=("$pkg")
+      fi
+    done
+    if (( ${#missing[@]} > 0 )); then
+      apt_update_once
+      info "Installing missing APT packages: ${missing[*]}"
+      apt-get install -y --no-install-recommends "${missing[@]}"
+    else
+      info "All core APT packages are already installed."
+    fi
+  elif command -v dnf >/dev/null 2>&1; then
+    local pkgs=(curl tar python3 python3-pillow sane-backends sane-backends-drivers-scanners usbutils)
+    local missing=()
+    for pkg in "${pkgs[@]}"; do
+      if rpm -q "$pkg" >/dev/null 2>&1; then
+        info "[OK] $pkg"
+      else
+        info "[MISSING] $pkg"
+        missing+=("$pkg")
+      fi
+    done
+    if (( ${#missing[@]} > 0 )); then
+      info "Installing missing DNF packages: ${missing[*]}"
+      dnf install -y "${missing[@]}"
+    else
+      info "All core DNF packages are already installed."
+    fi
+  elif command -v pacman >/dev/null 2>&1; then
+    local pkgs=(curl tar python python-pillow sane usbutils)
+    local missing=()
+    for pkg in "${pkgs[@]}"; do
+      if pacman -Qi "$pkg" >/dev/null 2>&1; then
+        info "[OK] $pkg"
+      else
+        info "[MISSING] $pkg"
+        missing+=("$pkg")
+      fi
+    done
+    if (( ${#missing[@]} > 0 )); then
+      info "Installing missing Pacman packages: ${missing[*]}"
+      pacman -Sy --noconfirm --needed "${missing[@]}"
+    else
+      info "All core Pacman packages are already installed."
+    fi
+  elif command -v zypper >/dev/null 2>&1; then
+    local pkgs=(curl tar python3 python3-Pillow sane-backends usbutils)
+    info "Ensuring Zypper packages are installed: ${pkgs[*]}"
+    zypper --non-interactive install --no-recommends "${pkgs[@]}"
+  else
+    info "Warning: unsupported package manager. Ensure python3, Pillow, sane-utils/sane-backends, curl, and tar are installed."
+  fi
+
+  # Optional GPIO support: only attempt if hardware GPIO chips exist
+  if compgen -G "/dev/gpiochip*" >/dev/null 2>&1; then
+    if python3 -c "import gpiod; assert hasattr(gpiod, 'request_lines')" >/dev/null 2>&1; then
+      info "[OK] python gpiod (v2)"
+    else
+      info "[MISSING] python gpiod (v2) — GPIO hardware detected, attempting install..."
+      if command -v apt-get >/dev/null 2>&1; then
+        apt_update_once
+        if apt-cache show python3-libgpiod >/dev/null 2>&1; then
+          apt-get install -y --no-install-recommends python3-libgpiod || true
+        fi
+        if ! python3 -c "import gpiod; assert hasattr(gpiod, 'request_lines')" >/dev/null 2>&1; then
+          info "libgpiod v2 not provided by APT; trying pip (gpiod)..."
+          if command -v pip3 >/dev/null 2>&1 || apt-get install -y --no-install-recommends python3-pip; then
+            pip3 install --break-system-packages gpiod || info "Warning: gpiod v2 unavailable (physical GPIO buttons disabled; Web UI works normally)."
+          fi
+        fi
+      elif command -v dnf >/dev/null 2>&1; then
+        dnf install -y python3-libgpiod || true
+      elif command -v pacman >/dev/null 2>&1; then
+        pacman -Sy --noconfirm --needed python-gpiod || true
+      fi
+    fi
+  else
+    info "[SKIP] No /dev/gpiochip* detected (generic Linux PC mode — Web UI works without GPIO)."
   fi
 }
 
@@ -36,41 +125,7 @@ echo " Dir : ${INSTALL_DIR}"
 echo "=========================================="
 
 step "[1/5] Checking system dependencies..."
-MISSING_PKGS=()
-for pkg in "${REQUIRED_PKGS[@]}"; do
-  if dpkg -s "$pkg" >/dev/null 2>&1; then
-    info "[OK] $pkg"
-  else
-    info "[MISSING] $pkg"
-    MISSING_PKGS+=("$pkg")
-  fi
-done
-
-if (( ${#MISSING_PKGS[@]} > 0 )); then
-  apt_update_once
-  info "Installing missing packages: ${MISSING_PKGS[*]}"
-  apt-get install -y --no-install-recommends "${MISSING_PKGS[@]}"
-else
-  info "All core APT packages are already installed."
-fi
-
-# Check Python gpiod v2 (optional for GPIO buttons)
-if python3 -c "import gpiod; assert hasattr(gpiod, 'request_lines')" >/dev/null 2>&1; then
-  info "[OK] python gpiod (v2)"
-else
-  info "[MISSING] python gpiod (v2) — attempting install..."
-  apt_update_once
-  if apt-cache show python3-libgpiod >/dev/null 2>&1; then
-    info "Installing python3-libgpiod via APT..."
-    apt-get install -y --no-install-recommends python3-libgpiod || true
-  fi
-  if ! python3 -c "import gpiod; assert hasattr(gpiod, 'request_lines')" >/dev/null 2>&1; then
-    info "libgpiod v2 not provided by APT; trying pip (gpiod)..."
-    if command -v pip3 >/dev/null 2>&1 || apt-get install -y --no-install-recommends python3-pip; then
-      pip3 install --break-system-packages gpiod || info "Warning: gpiod v2 unavailable (physical GPIO buttons disabled; Web UI works normally)."
-    fi
-  fi
-fi
+install_dependencies
 
 step "[2/5] Querying GitHub (${REPO})..."
 API_REL="https://api.github.com/repos/${REPO}/releases/latest"
@@ -150,11 +205,12 @@ fi
 if [[ ! -f "$INSTALL_DIR/config.env" ]]; then
   if [[ -f "$INSTALL_DIR/config.env.example" ]]; then
     cp "$INSTALL_DIR/config.env.example" "$INSTALL_DIR/config.env"
+    sed -i "s/^PORT=.*/PORT=${DEFAULT_PORT}/" "$INSTALL_DIR/config.env"
   else
-    printf 'PAPERLESS_URL=""\nPAPERLESS_TOKEN=""\n' > "$INSTALL_DIR/config.env"
+    printf 'PAPERLESS_URL=""\nPAPERLESS_TOKEN=""\nPORT=%s\n' "$DEFAULT_PORT" > "$INSTALL_DIR/config.env"
   fi
   chmod 600 "$INSTALL_DIR/config.env"
-  info "Created default config.env (chmod 600)"
+  info "Created default config.env (PORT=${DEFAULT_PORT}, chmod 600)"
 else
   info "Preserved existing config.env, settings.json, stats.json, and queue/"
 fi
@@ -170,7 +226,12 @@ VEOF
 info "Saved version metadata (${VERSION})"
 
 step "[5/5] Configuring and starting systemd service..."
-cp "$INSTALL_DIR/scanbox.service" "/etc/systemd/system/${SERVICE_NAME}.service"
+PY_BIN="$(command -v python3)"
+sed \
+  -e "s|/opt/scanbox|${INSTALL_DIR}|g" \
+  -e "s|/usr/bin/python3|${PY_BIN}|g" \
+  "$INSTALL_DIR/scanbox.service" > "/etc/systemd/system/${SERVICE_NAME}.service"
+
 info "Reloading systemd daemon..."
 systemctl daemon-reload
 info "Enabling ${SERVICE_NAME}.service at boot..."
@@ -180,12 +241,16 @@ systemctl restart "$SERVICE_NAME"
 
 sleep 2
 STATUS="$(systemctl is-active "$SERVICE_NAME" || true)"
-IP="$(hostname -I | awk '{print $1}')"
+IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
+EFF_PORT="$(grep -E '^PORT=' "$INSTALL_DIR/config.env" 2>/dev/null | tail -n1 | cut -d= -f2 | tr -d '\"'\'' ' || true)"
+EFF_PORT="${EFF_PORT:-8080}"
+URL_PORT=""
+[[ "$EFF_PORT" != "80" ]] && URL_PORT=":${EFF_PORT}"
 
 echo ""
 echo "=========================================="
 echo " ScanBox ready! (${REPO} @ ${VERSION})"
 echo " Service : ${STATUS}"
-echo " Web UI  : http://${IP:-<RASPBERRY_PI_IP>}/"
+echo " Web UI  : http://${IP:-<HOST_IP>}${URL_PORT}/"
 echo "=========================================="
 journalctl -u "$SERVICE_NAME" -n 5 --no-pager || true

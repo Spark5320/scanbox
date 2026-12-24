@@ -35,7 +35,7 @@ if ENV_FILE.exists():
 
 PAPERLESS_URL = os.environ.get("PAPERLESS_URL", "").rstrip("/")
 PAPERLESS_TOKEN = os.environ.get("PAPERLESS_TOKEN", "")
-PORT = int(os.environ.get("PORT", "8080"))
+PORT = int((os.environ.get("PORT") or "").strip() or "8080")
 
 WORK_DIR = Path("/dev/shm/scanbox")
 BATCH_DIR = WORK_DIR / "batch"
@@ -398,47 +398,127 @@ def _test_paperless_conn(url=None, token=None):
 # === WIFI MANAGER HELPERS ===
 def _wifi_status_and_scan(do_scan=False):
     ap_active = Path("/run/scanbox-hostapd.pid").exists()
+    iface = _detect_wifi_iface()
     ssid = ""
     ip_addr = ""
     try:
         ssid = _get_wifi_ssid_cached()
     except Exception:
         pass
-    try:
-        out = subprocess.check_output(["ip", "-4", "addr", "show", "wlan0"], text=True, stderr=subprocess.DEVNULL)
-        m = re.search(r"inet\s+(\d+\.\d+\.\d+\.\d+)", out)
-        if m:
-            ip_addr = m.group(1)
-    except Exception:
-        pass
+    if iface:
+        try:
+            out = subprocess.check_output(["ip", "-4", "addr", "show", iface], text=True, stderr=subprocess.DEVNULL)
+            m = re.search(r"inet\s+(\d+\.\d+\.\d+\.\d+)", out)
+            if m:
+                ip_addr = m.group(1)
+        except Exception:
+            pass
+    if not ip_addr:
+        ip_addr = _get_primary_ip()
     nets = []
     scan_note = ""
-    if do_scan:
+    if not iface:
+        scan_note = "Nessuna interfaccia Wi-Fi rilevata su questo dispositivo (modalità cablata/Ethernet)."
+    elif do_scan:
+        scanned = False
         try:
-            out = subprocess.check_output(["iwlist", "wlan0", "scan"], text=True, stderr=subprocess.STDOUT, timeout=10)
-            seen = set()
-            for blk in out.split("Cell ")[1:]:
-                ms = re.search(r'ESSID:"([^"]+)"', blk)
-                if not ms:
-                    continue
-                name = ms.group(1).strip()
-                if not name or name in seen or "\\x00" in name:
-                    continue
-                seen.add(name)
-                mq = re.search(r"Signal level=(-?\d+)", blk)
-                sig = int(mq.group(1)) if mq else None
-                nets.append({"ssid": name, "dbm": sig})
-            nets.sort(key=lambda x: x["dbm"] if x["dbm"] is not None else -999, reverse=True)
+            import shutil
+            if shutil.which("nmcli"):
+                out = subprocess.check_output(["nmcli", "-t", "-f", "SSID,SIGNAL", "dev", "wifi", "list", "--rescan", "yes"], text=True, stderr=subprocess.DEVNULL, timeout=12)
+                seen = set()
+                for line in out.splitlines():
+                    if ":" not in line:
+                        continue
+                    name, sig_s = line.rsplit(":", 1)
+                    name = name.replace("\\:", ":").strip()
+                    if not name or name in seen:
+                        continue
+                    seen.add(name)
+                    sig_pct = int(sig_s) if sig_s.isdigit() else None
+                    dbm = int(round((sig_pct / 2.0) - 100)) if sig_pct is not None else None
+                    nets.append({"ssid": name, "dbm": dbm})
+                nets.sort(key=lambda x: x["dbm"] if x["dbm"] is not None else -999, reverse=True)
+                scanned = True
         except Exception:
-            scan_note = "Scansione non disponibile in modalità Hotspot: inserisci il nome rete manualmente."
+            pass
+        if not scanned:
+            try:
+                out = subprocess.check_output(["iwlist", iface, "scan"], text=True, stderr=subprocess.STDOUT, timeout=10)
+                seen = set()
+                for blk in out.split("Cell ")[1:]:
+                    ms = re.search(r'ESSID:"([^"]+)"', blk)
+                    if not ms:
+                        continue
+                    name = ms.group(1).strip()
+                    if not name or name in seen or "\\x00" in name:
+                        continue
+                    seen.add(name)
+                    mq = re.search(r"Signal level=(-?\d+)", blk)
+                    sig = int(mq.group(1)) if mq else None
+                    nets.append({"ssid": name, "dbm": sig})
+                nets.sort(key=lambda x: x["dbm"] if x["dbm"] is not None else -999, reverse=True)
+            except Exception:
+                scan_note = "Scansione non disponibile in modalità Hotspot: inserisci il nome rete manualmente."
     return {"ap_active": ap_active, "ssid": ssid, "ip": ip_addr, "networks": nets, "note": scan_note}
+
+
+def _detect_wifi_iface():
+    env_if = os.environ.get("WIFI_IFACE", "").strip()
+    if env_if and Path(f"/sys/class/net/{env_if}").exists():
+        return env_if
+    if Path("/sys/class/net/wlan0/wireless").exists():
+        return "wlan0"
+    net_dir = Path("/sys/class/net")
+    if net_dir.is_dir():
+        for entry in sorted(net_dir.iterdir()):
+            if (entry / "wireless").exists():
+                return entry.name
+    return ""
+
+
+def _get_primary_ip():
+    try:
+        out = subprocess.check_output(["hostname", "-I"], text=True, stderr=subprocess.DEVNULL, timeout=2).strip()
+        if out:
+            return out.split()[0]
+    except Exception:
+        pass
+    return ""
+
+
+def _is_nm_active():
+    import shutil
+    if not shutil.which("nmcli"):
+        return False
+    try:
+        r = subprocess.run(["systemctl", "is-active", "NetworkManager"], capture_output=True, text=True, timeout=2)
+        return r.stdout.strip() == "active"
+    except Exception:
+        return False
 
 
 def _wifi_save_and_connect(ssid, psk):
     ssid = str(ssid or "").strip()
     psk = str(psk or "").strip()
+    iface = _detect_wifi_iface()
+    if not iface:
+        raise RuntimeError("Nessuna interfaccia Wi-Fi rilevata su questo dispositivo.")
     if not ssid:
         raise RuntimeError("Inserisci il nome della rete Wi-Fi (SSID)")
+
+    if _is_nm_active() and not Path("/run/scanbox-hostapd.pid").exists():
+        def _apply_nm():
+            time.sleep(1.0)
+            try:
+                cmd = ["nmcli", "dev", "wifi", "connect", ssid, "ifname", iface]
+                if psk:
+                    cmd += ["password", psk]
+                subprocess.run(cmd, stderr=subprocess.DEVNULL, timeout=25)
+            except Exception:
+                pass
+        threading.Thread(target=_apply_nm, daemon=True).start()
+        return
+
     conf_path = Path("/etc/wpa_supplicant/wpa_supplicant.conf")
     if conf_path.exists():
         cur = conf_path.read_text(encoding="utf-8", errors="ignore")
@@ -466,10 +546,10 @@ def _wifi_save_and_connect(ssid, psk):
             if Path("/run/scanbox-dnsmasq.pid").exists():
                 subprocess.run(["pkill", "-F", "/run/scanbox-dnsmasq.pid"], stderr=subprocess.DEVNULL)
                 Path("/run/scanbox-dnsmasq.pid").unlink(missing_ok=True)
-            subprocess.run(["ip", "addr", "flush", "dev", "wlan0"], stderr=subprocess.DEVNULL)
+            subprocess.run(["ip", "addr", "flush", "dev", iface], stderr=subprocess.DEVNULL)
             subprocess.run(["systemctl", "restart", "networking"], stderr=subprocess.DEVNULL)
-            # Se dopo 25s non si collega, ripristina il fallback AP
-            subprocess.run(["/usr/local/sbin/scanbox-wifi-fallback.sh"], stderr=subprocess.DEVNULL)
+            if Path("/usr/local/sbin/scanbox-wifi-fallback.sh").exists():
+                subprocess.run(["/usr/local/sbin/scanbox-wifi-fallback.sh"], stderr=subprocess.DEVNULL)
         except Exception:
             pass
 
@@ -484,11 +564,12 @@ def _get_wifi_ssid_cached():
     if now - _WIFI_SSID_CACHE["ts"] < 8.0:
         return _WIFI_SSID_CACHE["val"]
     val = ""
+    iface = _detect_wifi_iface()
     if Path("/run/scanbox-hostapd.pid").exists():
         val = "HP-ScanJet-AP"
-    else:
+    elif iface:
         # 1. wpa_cli (sempre presente su DietPi con wpa_supplicant)
-        for cmd in (["/sbin/wpa_cli", "-i", "wlan0", "status"], ["/usr/sbin/wpa_cli", "-i", "wlan0", "status"], ["wpa_cli", "-i", "wlan0", "status"]):
+        for cmd in (["/sbin/wpa_cli", "-i", iface, "status"], ["/usr/sbin/wpa_cli", "-i", iface, "status"], ["wpa_cli", "-i", iface, "status"]):
             try:
                 out = subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL, timeout=2)
                 m = re.search(r"^ssid=(.+)$", out, flags=re.M)
@@ -497,9 +578,9 @@ def _get_wifi_ssid_cached():
                     break
             except Exception:
                 pass
-        # 2. iw dev wlan0 link
+        # 2. iw dev <iface> link
         if not val:
-            for cmd in (["/sbin/iw", "dev", "wlan0", "link"], ["/usr/sbin/iw", "dev", "wlan0", "link"], ["iw", "dev", "wlan0", "link"]):
+            for cmd in (["/sbin/iw", "dev", iface, "link"], ["/usr/sbin/iw", "dev", iface, "link"], ["iw", "dev", iface, "link"]):
                 try:
                     out = subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL, timeout=2)
                     m = re.search(r"SSID:\s*(.+)", out)
@@ -508,7 +589,19 @@ def _get_wifi_ssid_cached():
                         break
                 except Exception:
                     pass
-        # 3. iwgetid
+        # 3. nmcli (NetworkManager su Fedora/Ubuntu/Desktop Linux)
+        if not val:
+            try:
+                out = subprocess.check_output(["nmcli", "-t", "-f", "ACTIVE,SSID", "dev", "wifi"], text=True, stderr=subprocess.DEVNULL, timeout=2)
+                for line in out.splitlines():
+                    if line.startswith("yes:") or line.startswith("sì:"):
+                        cand = line.split(":", 1)[1].strip()
+                        if cand:
+                            val = cand
+                            break
+            except Exception:
+                pass
+        # 4. iwgetid
         if not val:
             for cmd in (["/sbin/iwgetid", "-r"], ["/usr/sbin/iwgetid", "-r"], ["iwgetid", "-r"]):
                 try:
@@ -564,6 +657,7 @@ def detect_niash_patch():
     candidates = (
         glob.glob("/usr/lib/*/sane/libsane-niash.so.1*")
         + glob.glob("/usr/lib/sane/libsane-niash.so.1*")
+        + glob.glob("/usr/lib64/sane/libsane-niash.so.1*")
     )
     checked = set()
     for p in candidates:
@@ -588,6 +682,25 @@ def check_saned_status():
         return r.stdout.strip() == "active"
     except Exception:
         return False
+
+
+def _detect_gpio_chip():
+    env_chip = os.environ.get("GPIO_CHIP", "").strip()
+    if env_chip:
+        return env_chip if Path(env_chip).exists() else None
+    chips = sorted(glob.glob("/dev/gpiochip*"))
+    if not chips:
+        return None
+    # Preferisce RP1 su Raspberry Pi 5 o pinctrl-bcm* su Pi Zero/2/3/4
+    for ch in chips:
+        name = Path(ch).name
+        try:
+            label = Path(f"/sys/bus/gpio/devices/{name}/label").read_text(encoding="utf-8", errors="ignore").strip().lower()
+            if "rp1" in label or "bcm" in label:
+                return ch
+        except Exception:
+            pass
+    return "/dev/gpiochip0" if Path("/dev/gpiochip0").exists() else chips[0]
 
 
 # --- Controller Buzzer piezo attivo opzionale (GPIO configurabile) ---
@@ -622,8 +735,11 @@ class BuzzerController:
         try:
             import gpiod
             if hasattr(gpiod, "request_lines"):
+                chip_path = _detect_gpio_chip()
+                if not chip_path:
+                    return False
                 self.req = gpiod.request_lines(
-                    "/dev/gpiochip0",
+                    chip_path,
                     consumer="scanbox-buzzer",
                     config={
                         pin: gpiod.LineSettings(
@@ -826,7 +942,27 @@ class SystemTelemetry:
 
         temp_c = None
         try:
-            temp_c = round(int(Path("/sys/class/thermal/thermal_zone0/temp").read_text().strip()) / 1000.0, 1)
+            for tz in sorted(Path("/sys/class/thermal").glob("thermal_zone*")):
+                tname = (tz / "type").read_text(errors="ignore").strip().lower() if (tz / "type").exists() else ""
+                if any(k in tname for k in ("cpu", "x86_pkg", "soc", "core", "k10temp")):
+                    val = int((tz / "temp").read_text().strip()) / 1000.0
+                    if 5.0 <= val <= 125.0:
+                        temp_c = round(val, 1)
+                        break
+            if temp_c is None:
+                for hw in sorted(Path("/sys/class/hwmon").glob("hwmon*")):
+                    hname = (hw / "name").read_text(errors="ignore").strip().lower() if (hw / "name").exists() else ""
+                    if any(k in hname for k in ("coretemp", "k10temp", "zenpower", "cpu_thermal", "acpitz")):
+                        tfile = hw / "temp1_input"
+                        if tfile.exists():
+                            val = int(tfile.read_text().strip()) / 1000.0
+                            if 5.0 <= val <= 125.0:
+                                temp_c = round(val, 1)
+                                break
+            if temp_c is None and Path("/sys/class/thermal/thermal_zone0/temp").exists():
+                val = int(Path("/sys/class/thermal/thermal_zone0/temp").read_text().strip()) / 1000.0
+                if 5.0 <= val <= 125.0:
+                    temp_c = round(val, 1)
         except Exception:
             pass
 
@@ -1755,12 +1891,17 @@ def start_idle_watcher():
 
 def start_gpio_watcher():
     pins = [27, 22, 17]
+    chip_path = _detect_gpio_chip()
+    if not chip_path:
+        STATE.gpio_backend = "non presente (Linux PC)"
+        STATE.log("Nessun controller GPIO rilevato: pulsanti fisici disattivati (modalità Linux generico)")
+        return
     read_states = None
     try:
         import gpiod
         if hasattr(gpiod, "request_lines"):
             req = gpiod.request_lines(
-                "/dev/gpiochip0",
+                chip_path,
                 consumer="scanbox",
                 config={
                     p: gpiod.LineSettings(direction=gpiod.line.Direction.INPUT, bias=gpiod.line.Bias.PULL_UP)
@@ -3758,7 +3899,7 @@ HTML_PAGE = r"""<!doctype html>
       <div class="page-head">
         <div>
           <h1>Dashboard Scanner</h1>
-          <div class="sub" id="dashSub">HP ScanJet 3400c &middot; Raspberry Pi Zero W &middot; Paperless-ngx</div>
+          <div class="sub" id="dashSub">ScanBox &middot; SANE Linux &middot; Paperless-ngx</div>
         </div>
         <div class="page-head-acts">
           <span id="topStatusTag" class="tag ok">Pronto</span>
@@ -3871,7 +4012,7 @@ HTML_PAGE = r"""<!doctype html>
             <div class="kpi-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg></div>
             <span class="tag" id="tTemp">--°C</span>
           </div>
-          <div class="kpi-label">CPU Pi Zero W</div>
+          <div class="kpi-label">CPU Sistema</div>
           <div class="kpi-val" id="kCpu">--%</div>
           <div class="kpi-prev" id="kLoad">Load -- · Up --</div>
         </div>
@@ -4425,7 +4566,7 @@ async function toggleSaned(forceVal){
 }
 async function sysPower(action){
   const label = action==='reboot' ? 'riavviare' : 'spegnere in modo sicuro';
-  if(!confirm(`Vuoi davvero ${label} il Raspberry Pi Zero W?`)) return;
+  if(!confirm(`Vuoi davvero ${label} questo dispositivo?`)) return;
   await post('/api/system/power', {action});
   toast(action==='reboot' ? 'Riavvio in corso...' : 'Spegnimento sicuro in corso... attendi 10s prima di staccare i 12V');
 }

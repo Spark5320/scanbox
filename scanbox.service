@@ -1,5 +1,5 @@
 [Unit]
-Description=HP ScanJet 3400c Smart Scanner
+Description=ScanBox Smart Scanner Server
 After=network.target
 
 [Service]

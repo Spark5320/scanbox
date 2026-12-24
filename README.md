@@ -108,10 +108,10 @@ ScanBox automatically loads every `*.json` file inside `/opt/scanbox/locales/`.
 
 ## Compatibility
 
-* **Tested Setup:** Built and tested exclusively on a **Raspberry Pi Zero W** running **DietPi** (Debian-based) with an **HP ScanJet 3400c** (USB, SANE `niash` backend).
-* **Other Raspberry Pi Models:** Should work out of the box on Pi Zero 2 W, 2, 3, and 4 (same 40-pin header and `/dev/gpiochip0`). **Raspberry Pi 5** is not officially supported because its RP1 controller uses a different GPIO chip.
-* **Other Linux Boards / x86 PCs:** On Debian/Ubuntu-based systems, the Web UI, SANE scanning, and Paperless-ngx queue work normally; GPIO buttons and buzzer are automatically disabled if `/dev/gpiochip0` is not available.
-* **Docker & Other Scanners:** Containers (Docker/Podman) and non-`niash` scanners are not officially tested. If you want to adapt ScanBox for other hardware, **forks are welcome**—you can install and update directly from your own fork via `install.sh` or the Web UI.
+* **Primary Tested Setup:** Raspberry Pi Zero W (DietPi) + HP ScanJet 3400c (USB, SANE `niash` backend).
+* **Generic Linux PCs & Mini PCs (x86_64 / ARM):** Supported via `install.sh` on **Debian, Ubuntu, DietPi, Raspberry Pi OS, Fedora, Arch, and openSUSE** (`apt`, `dnf`, `pacman`, `zypper`). On machines without `/dev/gpiochip*`, physical GPIO buttons and buzzer are automatically skipped; CPU telemetry reads standard x86 `hwmon`/`thermal_zone` sensors, and NetworkManager (`nmcli`) or wired Ethernet work out of the box.
+* **Custom Port:** Set `SCANBOX_PORT=8080` before running `install.sh` (or edit `PORT=` in `/opt/scanbox/config.env`) if port `80` is already in use on your PC.
+* **Raspberry Pi 5:** Auto-detects the `pinctrl-rp1` GPIO chip (can also be overridden via `GPIO_CHIP=` in `config.env`).
 
 ---
 
