@@ -9,3 +9,4 @@ queue/
 *.bak*
 __pycache__/
 *.pyc
+version.json

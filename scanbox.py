@@ -46,6 +46,177 @@ MAX_STORED_PDFS = 8
 for d in (BATCH_DIR, PDF_DIR, QUEUE_DIR):
     d.mkdir(parents=True, exist_ok=True)
 
+# === I18N HELPERS ===
+LOCALES_DIR = BASE_DIR / "locales"
+
+def load_locales_bundle():
+    available = []
+    bundles = {}
+    if LOCALES_DIR.is_dir():
+        for fp in sorted(LOCALES_DIR.glob("*.json")):
+            try:
+                data = json.loads(fp.read_text(encoding="utf-8"))
+                meta = data.get("_meta") or {}
+                code = str(meta.get("code") or fp.stem).strip().lower()
+                name = str(meta.get("name") or code.upper()).strip()
+                available.append({"code": code, "name": name})
+                bundles[code] = {
+                    "exact": data.get("exact") or {},
+                    "patterns": data.get("patterns") or [],
+                }
+            except Exception:
+                continue
+    if not any(x["code"] == "it" for x in available):
+        available.insert(0, {"code": "it", "name": "Italiano"})
+        bundles.setdefault("it", {"exact": {}, "patterns": []})
+    available.sort(key=lambda x: (0 if x["code"] == "en" else (1 if x["code"] == "it" else 2), x["code"]))
+    return {"selected": SETTINGS.get("ui_lang", "auto"), "available": available, "bundles": bundles}
+# === END I18N HELPERS ===
+# === UPDATER HELPERS ===
+VERSION_FILE = BASE_DIR / "version.json"
+REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+
+def _read_local_version():
+    if VERSION_FILE.exists():
+        try:
+            return json.loads(VERSION_FILE.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    return {"repo": SETTINGS.get("update_repo", "Spark5320/scanbox"), "version": "local", "updated_at": ""}
+
+def _gh_json(url, timeout=10):
+    import urllib.request as _ur
+    req = _ur.Request(url, headers={"User-Agent": "ScanBox-Updater", "Accept": "application/vnd.github+json"})
+    with _ur.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+def check_github_update(repo=None):
+    import urllib.error as _ue
+    target = str(repo or SETTINGS.get("update_repo") or "Spark5320/scanbox").strip()
+    if not REPO_RE.match(target):
+        return {"ok": False, "error": "Formato repository non valido (usa owner/repo)"}
+    local = _read_local_version()
+    rel_data = None
+    try:
+        rel_data = _gh_json(f"https://api.github.com/repos/{target}/releases/latest")
+    except _ue.HTTPError as e:
+        if e.code != 404:
+            return {"ok": False, "error": f"GitHub HTTP {e.code}"}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+    if rel_data and rel_data.get("tarball_url"):
+        remote_ver = str(rel_data.get("tag_name") or "").strip()
+        tar_url = rel_data["tarball_url"]
+        source = "release"
+        notes = str(rel_data.get("body") or "")[:400]
+        html_url = rel_data.get("html_url") or f"https://github.com/{target}"
+    else:
+        try:
+            rinfo = _gh_json(f"https://api.github.com/repos/{target}")
+            branch = rinfo.get("default_branch") or "main"
+            cinfo = _gh_json(f"https://api.github.com/repos/{target}/commits/{branch}")
+            remote_ver = str(cinfo.get("sha") or "")[:7]
+            tar_url = f"https://api.github.com/repos/{target}/tarball/{branch}"
+            source = f"branch:{branch}"
+            notes = str(((cinfo.get("commit") or {}).get("message") or "")).splitlines()[0][:200]
+            html_url = cinfo.get("html_url") or f"https://github.com/{target}"
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    has_update = (local.get("repo") != target) or (local.get("version") != remote_ver)
+    return {
+        "ok": True,
+        "repo": target,
+        "local_repo": local.get("repo", ""),
+        "local_version": local.get("version", "local"),
+        "remote_version": remote_ver,
+        "source": source,
+        "tarball_url": tar_url,
+        "html_url": html_url,
+        "notes": notes,
+        "has_update": has_update,
+    }
+
+def apply_github_update(repo=None):
+    import py_compile as _pc
+    import shutil as _sh
+    import tarfile as _tf
+    import tempfile as _tmp
+    import urllib.request as _ur
+
+    info = check_github_update(repo)
+    if not info.get("ok"):
+        return info
+
+    target = info["repo"]
+    tar_url = info["tarball_url"]
+    tmp_dir = Path(_tmp.mkdtemp(prefix="scanbox-upd-"))
+    try:
+        tgz = tmp_dir / "src.tar.gz"
+        req = _ur.Request(tar_url, headers={"User-Agent": "ScanBox-Updater"})
+        with _ur.urlopen(req, timeout=30) as resp, open(tgz, "wb") as out:
+            _sh.copyfileobj(resp, out)
+
+        with _tf.open(tgz, "r:gz") as tf:
+            tf.extractall(tmp_dir)
+
+        dirs = [d for d in tmp_dir.iterdir() if d.is_dir()]
+        if not dirs:
+            return {"ok": False, "error": "Archivio vuoto"}
+        src_root = dirs[0]
+        new_py = src_root / "scanbox.py"
+        if not new_py.exists():
+            return {"ok": False, "error": "scanbox.py non trovato nel repository"}
+
+        # Verifica sintassi prima di sovrascrivere
+        _pc.compile(str(new_py), doraise=True)
+
+        # Backup rapido + copia file di programma (preserva config.env, settings, stats, queue)
+        cur_py = BASE_DIR / "scanbox.py"
+        if cur_py.exists():
+            _sh.copy2(cur_py, BASE_DIR / "scanbox.py.bak")
+        _sh.copy2(new_py, cur_py)
+
+        for fname in ("config.env.example", "scanbox.service", "install.sh"):
+            fsrc = src_root / fname
+            if fsrc.exists():
+                _sh.copy2(fsrc, BASE_DIR / fname)
+                if fname == "install.sh":
+                    os.chmod(BASE_DIR / fname, 0o755)
+
+        loc_src = src_root / "locales"
+        if loc_src.is_dir():
+            (BASE_DIR / "locales").mkdir(exist_ok=True)
+            for lf in loc_src.glob("*.json"):
+                _sh.copy2(lf, BASE_DIR / "locales" / lf.name)
+
+        SETTINGS["update_repo"] = target
+        if "save_settings" in globals():
+            save_settings()
+        elif "save_json_atomic" in globals() and "SETTINGS_FILE" in globals():
+            save_json_atomic(SETTINGS_FILE, SETTINGS)
+
+        VERSION_FILE.write_text(json.dumps({
+            "repo": target,
+            "version": info["remote_version"],
+            "updated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        }, indent=2) + "\n", encoding="utf-8")
+
+        STATE.log(f"Aggiornamento applicato: {target} @ {info['remote_version']}. Riavvio servizio...", "ok")
+
+        def _restart_later():
+            time.sleep(1.5)
+            subprocess.Popen(["systemctl", "restart", "scanbox"])
+
+        threading.Thread(target=_restart_later, daemon=True).start()
+        return {"ok": True, "repo": target, "version": info["remote_version"]}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+    finally:
+        _sh.rmtree(tmp_dir, ignore_errors=True)
+# === END UPDATER HELPERS ===
+
 PAPER_PRESETS = {
     "A4": (0, 0, 210, 290),
     "A5": (0, 0, 148, 210),
@@ -83,6 +254,8 @@ DEFAULT_SETTINGS = {
     "ui_theme": "liquid-glass",
     "ui_accent": "emerald",
     "ui_mode": "simple",
+    "ui_lang": "auto",
+    "update_repo": "Spark5320/scanbox",
     "btn_config": {
         "17": {
             "short": make_trigger("single_scan", 150, "Gray", "A4", True),
@@ -3506,6 +3679,15 @@ HTML_PAGE = r"""<!doctype html>
         <span class="flt-bar"><span class="flt-fill" id="fltFill"></span></span>
       </div>
     <div class="footer-right">
+      <!-- I18N_SELECT_START -->
+      <div class="theme-box" id="langBox" data-no-i18n="1">
+        <select id="sUiLang" aria-label="Language" title="Language / Lingua" onchange="onUiLangChange(this.value)">
+          <option value="auto">Auto</option>
+          <option value="en">EN</option>
+          <option value="it">IT</option>
+        </select>
+      </div>
+      <!-- I18N_SELECT_END -->
       <div class="theme-box">
         <select id="sUiTheme" aria-label="Tema" onchange="onUiThemeChange(this.value)">
             <option value="liquid-glass">Liquid Glass</option>
@@ -5826,17 +6008,24 @@ async function connectWifiNetwork(){
     if(!vg) return;
     vg.querySelectorAll('select').forEach(sel => {
       const opts = Array.from(sel.options || []);
-      const hasClose = opts.some(o => (o.textContent || '').toLowerCase().includes('chiudi fascicolo'));
+      const isCloseOpt = o => {
+        const v = (o && o.value || '').toLowerCase();
+        const t = (o && o.textContent || '').toLowerCase();
+        return v === 'close_batch' || v === 'finish_batch' || t.includes('chiudi fascicolo') || t.includes('finish batch') || t.includes('close batch');
+      };
+      const hasClose = opts.some(isCloseOpt);
       if(!hasClose) return;
       const box = sel.closest('.trig-box') || sel.closest('.gpio-card') || sel.parentElement;
       if(!box) return;
-      const curTxt = ((sel.options[sel.selectedIndex] || {}).textContent || '').toLowerCase();
-      const isClose = curTxt.includes('chiudi fascicolo');
+      const isClose = isCloseOpt(sel.options[sel.selectedIndex]);
 
       box.querySelectorAll('label, .lbl, .field-lbl').forEach(lbl => {
         const firstText = (lbl.childNodes[0] && lbl.childNodes[0].nodeType === 3 ? lbl.childNodes[0].textContent : lbl.textContent || '').trim().toLowerCase();
-        if(firstText.startsWith('dpi') || firstText.startsWith('modalit') || firstText.startsWith('area')){
-          const target = lbl.querySelector('select') ? lbl : (lbl.parentElement && lbl.parentElement.querySelectorAll('select').length === 1 ? lbl.parentElement : lbl);
+        const target = lbl.querySelector('select') ? lbl : (lbl.parentElement && lbl.parentElement.querySelectorAll('select').length === 1 ? lbl.parentElement : lbl);
+        const innerSel = target.querySelector('select');
+        const selId = ((innerSel && innerSel.id) || '').toLowerCase();
+        const isParam = firstText.startsWith('dpi') || firstText.startsWith('modalit') || firstText.startsWith('mode') || firstText.startsWith('area') || /(?:^|[_-])(dpi|mode|paper|area)(?:$|[_-])/.test(selId);
+        if(isParam){
           target.style.display = isClose ? 'none' : '';
         }
       });
@@ -5977,6 +6166,318 @@ async function connectWifiNetwork(){
 })();
 /* === END JS CLEAR STATS UI === */
 
+
+/* === JS UPDATER UI === */
+(function(){
+  function injectUpdaterCard(){
+    if(document.getElementById('updater-card')) return;
+    const hw = document.getElementById('v-hw');
+    if(!hw) return;
+    const card = document.createElement('div');
+    card.id = 'updater-card';
+    card.className = 'card';
+    card.style.marginTop = '12px';
+    card.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <div>
+          <h2 style="margin:0;font-size:15px;">Aggiornamenti &amp; Fork GitHub</h2>
+          <div class="muted" style="font-size:12px;">Aggiorna da GitHub Releases o da un fork (preserva config.env, impostazioni, statistiche e coda).</div>
+        </div>
+        <span class="tag" id="updCurVer">Versione: --</span>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
+        <input id="updRepoInput" type="text" placeholder="Spark5320/scanbox" style="flex:1;min-width:210px;" value="Spark5320/scanbox">
+        <button type="button" class="sm" id="btnUpdCheck" onclick="checkScanboxUpdate()">Controlla aggiornamenti</button>
+        <button type="button" class="sm primary" id="btnUpdApply" onclick="applyScanboxUpdate()">Aggiorna ora</button>
+      </div>
+      <div class="muted" id="updStatusMsg" style="font-size:12px;">Inserisci un repository GitHub (owner/repo) e clicca Controlla aggiornamenti.</div>
+    `;
+    hw.appendChild(card);
+
+    fetch('/api/status', {cache:'no-store'}).then(r=>r.json()).then(s=>{
+      const repo = (s && s.settings && s.settings.update_repo) || 'Spark5320/scanbox';
+      const inp = document.getElementById('updRepoInput');
+      if(inp) inp.value = repo;
+    }).catch(()=>{});
+  }
+
+  window.checkScanboxUpdate = async function(){
+    const inp = document.getElementById('updRepoInput');
+    const msg = document.getElementById('updStatusMsg');
+    const badge = document.getElementById('updCurVer');
+    const repo = (inp && inp.value || '').trim() || 'Spark5320/scanbox';
+    if(msg) msg.textContent = 'Controllo su GitHub in corso...';
+    try{
+      const r = await fetch('/api/update/check?repo=' + encodeURIComponent(repo), {cache:'no-store'});
+      const d = await r.json();
+      if(!d.ok){
+        if(msg) msg.textContent = 'Errore controllo aggiornamenti: ' + (d.error || '');
+        return;
+      }
+      if(badge) badge.textContent = 'Versione: ' + d.local_version;
+      if(d.has_update){
+        if(msg) msg.textContent = `Disponibile ${d.remote_version} (${d.source}) su ${d.repo}`;
+      }else{
+        if(msg) msg.textContent = `Già aggiornato (${d.remote_version}) su ${d.repo}`;
+      }
+    }catch(e){
+      if(msg) msg.textContent = 'Errore di rete durante il controllo';
+    }
+  };
+
+  window.applyScanboxUpdate = async function(){
+    const inp = document.getElementById('updRepoInput');
+    const msg = document.getElementById('updStatusMsg');
+    const btn = document.getElementById('btnUpdApply');
+    const repo = (inp && inp.value || '').trim() || 'Spark5320/scanbox';
+    if(!confirm(`Aggiornare ScanBox da ${repo}?\n(config.env, impostazioni e coda resteranno intatti.)`)) return;
+    if(btn) btn.disabled = true;
+    if(msg) msg.textContent = 'Download e verifica aggiornamento in corso...';
+    try{
+      const r = await fetch('/api/update/apply', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({repo})
+      });
+      const d = await r.json();
+      if(!d.ok){
+        if(msg) msg.textContent = 'Errore aggiornamento: ' + (d.error || '');
+        if(btn) btn.disabled = false;
+        return;
+      }
+      if(msg) msg.textContent = `Aggiornato a ${d.version}! Riavvio servizio in corso...`;
+      if(typeof toast === 'function') toast('Aggiornamento completato: riavvio servizio...');
+      setTimeout(()=>location.reload(), 5000);
+    }catch(e){
+      if(msg) msg.textContent = 'Errore di rete durante l\'aggiornamento';
+      if(btn) btn.disabled = false;
+    }
+  };
+
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', injectUpdaterCard);
+  else injectUpdaterCard();
+  setTimeout(injectUpdaterCard, 500);
+})();
+/* === END JS UPDATER UI === */
+
+/* === JS I18N ENGINE === */
+(function(){
+  const SKIP_TAGS = new Set(['SCRIPT','STYLE','NOSCRIPT','CODE','PRE','TEXTAREA']);
+  const ATTRS = ['placeholder','title','aria-label'];
+  const nodeRec = new WeakMap();
+  const attrRec = new WeakMap();
+
+  let i18nData = null;
+  let activeLang = 'it';
+  let exactMap = {};
+  let regexList = [];
+  let applying = false;
+
+  function resolveLang(selected, available) {
+    const codes = new Set((available || []).map(x => x.code));
+    if (selected && selected !== 'auto' && codes.has(selected)) return selected;
+    const nav = ((navigator.languages && navigator.languages[0]) || navigator.language || 'en').toLowerCase();
+    const short = nav.split('-')[0];
+    if (codes.has(short)) return short;
+    return codes.has('en') ? 'en' : 'it';
+  }
+
+  function translateCore(str) {
+    if (!str || activeLang === 'it') return str;
+    // Gestisce prefisso timestamp dei log live: [HH:MM:SS] Messaggio
+    const logM = str.match(/^(\[\d{2}:\d{2}:\d{2}\]\s+)(.+)$/);
+    if (logM) {
+      return logM[1] + translateCore(logM[2]);
+    }
+    const norm = str.replace(/\s+/g, ' ').trim();
+    if (!norm) return str;
+    if (Object.prototype.hasOwnProperty.call(exactMap, norm)) {
+      return exactMap[norm];
+    }
+    for (let i = 0; i < regexList.length; i++) {
+      const [rx, rep] = regexList[i];
+      if (rx.test(norm)) {
+        return norm.replace(rx, rep);
+      }
+    }
+    return str;
+  }
+
+  function translatePreservingSpace(raw) {
+    if (!raw || typeof raw !== 'string') return raw;
+    const m = raw.match(/^(\s*)([\s\S]*?)(\s*)$/);
+    if (!m || !m[2]) return raw;
+    const out = translateCore(m[2]);
+    return out === m[2] ? raw : (m[1] + out + m[3]);
+  }
+
+  function isSkipped(node) {
+    let el = node.nodeType === 1 ? node : node.parentElement;
+    while (el) {
+      if (SKIP_TAGS.has(el.tagName) || el.getAttribute('data-no-i18n') === '1') return true;
+      el = el.parentElement;
+    }
+    return false;
+  }
+
+  function processTextNode(node, force) {
+    if (!node || node.nodeType !== 3 || isSkipped(node)) return;
+    const cur = node.nodeValue;
+    if (!cur || !cur.trim()) return;
+    let rec = nodeRec.get(node);
+    if (!rec) {
+      rec = { src: cur, out: cur };
+      nodeRec.set(node, rec);
+    } else if (cur !== rec.out) {
+      rec.src = cur;
+    } else if (!force) {
+      return;
+    }
+    const next = activeLang === 'it' ? rec.src : translatePreservingSpace(rec.src);
+    rec.out = next;
+    if (node.nodeValue !== next) node.nodeValue = next;
+  }
+
+  function processElementAttrs(el, force) {
+    if (!el || el.nodeType !== 1 || isSkipped(el)) return;
+    let map = attrRec.get(el);
+    for (const a of ATTRS) {
+      if (!el.hasAttribute(a)) continue;
+      const cur = el.getAttribute(a);
+      if (!cur || !cur.trim()) continue;
+      if (!map) { map = {}; attrRec.set(el, map); }
+      let rec = map[a];
+      if (!rec) {
+        rec = { src: cur, out: cur };
+        map[a] = rec;
+      } else if (cur !== rec.out) {
+        rec.src = cur;
+      } else if (!force) {
+        continue;
+      }
+      const next = activeLang === 'it' ? rec.src : translatePreservingSpace(rec.src);
+      rec.out = next;
+      if (el.getAttribute(a) !== next) el.setAttribute(a, next);
+    }
+  }
+
+  function walkAndTranslate(root, force) {
+    if (!root) return;
+    applying = true;
+    try {
+      if (root.nodeType === 3) {
+        processTextNode(root, force);
+      } else if (root.nodeType === 1) {
+        processElementAttrs(root, force);
+        const tw = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+        let n = tw.nextNode();
+        while (n) {
+          if (n.nodeType === 3) processTextNode(n, force);
+          else if (n.nodeType === 1) processElementAttrs(n, force);
+          n = tw.nextNode();
+        }
+      }
+    } finally {
+      applying = false;
+    }
+  }
+
+  function applyBundle(langCode) {
+    activeLang = langCode;
+    document.documentElement.lang = langCode;
+    const b = (i18nData && i18nData.bundles && i18nData.bundles[langCode]) || { exact: {}, patterns: [] };
+    exactMap = b.exact || {};
+    regexList = [];
+    for (const pair of (b.patterns || [])) {
+      try { regexList.push([new RegExp(pair[0]), pair[1]]); } catch (e) {}
+    }
+    walkAndTranslate(document.body, true);
+  }
+
+  function populateSelect() {
+    const sel = document.getElementById('sUiLang');
+    if (!sel || !i18nData) return;
+    sel.innerHTML = '';
+    const autoOpt = document.createElement('option');
+    autoOpt.value = 'auto';
+    autoOpt.textContent = '🌐 Auto';
+    sel.appendChild(autoOpt);
+    for (const item of (i18nData.available || [])) {
+      const o = document.createElement('option');
+      o.value = item.code;
+      o.textContent = item.code.toUpperCase() + ' · ' + item.name;
+      sel.appendChild(o);
+    }
+    sel.value = i18nData.selected || 'auto';
+  }
+
+  window.onUiLangChange = async function(val) {
+    try {
+      const r = await fetch('/api/lang', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({lang: val})
+      });
+      const d = await r.json();
+      if (d && d.ok && i18nData) {
+        i18nData.selected = d.selected;
+        applyBundle(resolveLang(d.selected, i18nData.available));
+      }
+    } catch (e) {}
+  };
+
+  // Wrapper per toast / confirm / alert
+  if (typeof window.toast === 'function' && !window.toast.__i18n) {
+    const _origToast = window.toast;
+    window.toast = function(msg, ...rest) {
+      return _origToast.call(this, translateCore(String(msg ?? '')), ...rest);
+    };
+    window.toast.__i18n = true;
+  }
+  const _origConfirm = window.confirm.bind(window);
+  window.confirm = function(msg) { return _origConfirm(translateCore(String(msg ?? ''))); };
+  const _origAlert = window.alert.bind(window);
+  window.alert = function(msg) { return _origAlert(translateCore(String(msg ?? ''))); };
+
+  const obs = new MutationObserver((muts) => {
+    if (applying || !i18nData) return;
+    applying = true;
+    try {
+      for (const m of muts) {
+        if (m.type === 'characterData') {
+          processTextNode(m.target, false);
+        } else if (m.type === 'attributes') {
+          processElementAttrs(m.target, false);
+        } else if (m.type === 'childList') {
+          for (const n of m.addedNodes) walkAndTranslate(n, false);
+        }
+      }
+    } finally {
+      applying = false;
+    }
+  });
+
+  async function initI18n() {
+    try {
+      const r = await fetch('/api/i18n', {cache: 'no-store'});
+      i18nData = await r.json();
+      populateSelect();
+      applyBundle(resolveLang(i18nData.selected, i18nData.available));
+      obs.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ATTRS
+      });
+    } catch (e) {}
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initI18n);
+  else initI18n();
+})();
+/* === END JS I18N ENGINE === */
+
 </script>
 </body>
 </html>
@@ -6019,6 +6520,22 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/status":
             self._send_json(STATE.snapshot())
             return
+        # === I18N GET API ===
+        if path == "/api/i18n":
+            self._send_json(load_locales_bundle())
+            return
+        # === END I18N GET API ===
+        # === WIFI SCAN GET API ===
+        if path == "/api/wifi/scan":
+            do_scan = (qs.get("scan") == ["1"])
+            return self._send_json(_wifi_status_and_scan(do_scan=do_scan))
+        # === END WIFI SCAN GET API ===
+        # === UPDATER GET API ===
+        if path == "/api/update/check":
+            repo_q = (qs.get("repo") or [""])[0].strip()
+            self._send_json(check_github_update(repo_q or None))
+            return
+        # === END UPDATER GET API ===
 
         if path == "/api/preview/last" and LAST_PREVIEW.exists():
             data = LAST_PREVIEW.read_bytes()
@@ -6126,6 +6643,57 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(_out)
             return
         # === END CLEAR STATS API ===
+        # === I18N POST API ===
+        if path == "/api/lang":
+            try:
+                _qs = parse_qs(urlparse(self.path).query)
+                _body = body if isinstance(body, dict) else {}
+                code = str((_qs.get("code") or [_body.get("lang") or "auto"])[0]).strip().lower()
+                bundle = load_locales_bundle()
+                valid = {"auto"} | {x["code"] for x in bundle["available"]}
+                if code not in valid:
+                    code = "auto"
+                _lock = getattr(STATE, "lock", None)
+                def _persist_lang():
+                    SETTINGS["ui_lang"] = code
+                    if "save_settings" in globals():
+                        save_settings()
+                    elif "save_json_atomic" in globals() and "SETTINGS_FILE" in globals():
+                        save_json_atomic(SETTINGS_FILE, SETTINGS)
+                    else:
+                        (BASE_DIR / "settings.json").write_text(json.dumps(SETTINGS, indent=2), encoding="utf-8")
+                if _lock is not None:
+                    with _lock:
+                        _persist_lang()
+                else:
+                    _persist_lang()
+                self._send_json({"ok": True, "selected": code})
+            except Exception as e:
+                self._send_json({"ok": False, "error": str(e)}, 400)
+            return
+        # === END I18N POST API ===
+        # === UPDATER POST API ===
+        if path == "/api/update/repo":
+            _b = body if isinstance(body, dict) else {}
+            repo = str(_b.get("repo") or "").strip()
+            if not REPO_RE.match(repo):
+                self._send_json({"ok": False, "error": "Formato repository non valido (usa owner/repo)"}, 400)
+                return
+            SETTINGS["update_repo"] = repo
+            if "save_settings" in globals():
+                save_settings()
+            elif "save_json_atomic" in globals() and "SETTINGS_FILE" in globals():
+                save_json_atomic(SETTINGS_FILE, SETTINGS)
+            self._send_json({"ok": True, "repo": repo})
+            return
+
+        if path == "/api/update/apply":
+            _b = body if isinstance(body, dict) else {}
+            repo = str(_b.get("repo") or "").strip() or None
+            res = apply_github_update(repo)
+            self._send_json(res, 200 if res.get("ok") else 400)
+            return
+        # === END UPDATER POST API ===
 
         if path == "/api/warmup":
             ok = start_job(job_warmup)
@@ -6237,9 +6805,6 @@ class Handler(BaseHTTPRequestHandler):
             self._send_json({"ok": True})
             return
 
-        if path == "/api/wifi/scan":
-            do_scan = (parsed.query == "scan=1")
-            return self._send_json(_wifi_status_and_scan(do_scan=do_scan))
         if path == "/api/gpio/identify":
             IDENTIFY_STATE["active"] = bool(body.get("enable", False))
             if IDENTIFY_STATE["active"]:
@@ -6275,8 +6840,9 @@ class Handler(BaseHTTPRequestHandler):
 
         if path == "/api/wifi/connect":
             try:
-                _wifi_save_and_connect(data.get("ssid", ""), data.get("psk", ""))
-                STATE.log(f"Wi-Fi aggiornata: connessione a {data.get('ssid', '')}...")
+                _b = body if isinstance(body, dict) else {}
+                _wifi_save_and_connect(_b.get("ssid", ""), _b.get("psk", ""))
+                STATE.log(f"Wi-Fi aggiornata: connessione a {_b.get('ssid', '')}...")
                 return self._send_json({"ok": True})
             except Exception as e:
                 return self._send_json({"ok": False, "error": str(e)}, 400)

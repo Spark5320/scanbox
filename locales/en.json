@@ -1,0 +1,599 @@
+{
+  "_meta": {
+    "code": "en",
+    "name": "English"
+  },
+  "exact": {
+    "Inizializzazione...": "Initializing...",
+    "Coda Paperless": "Paperless Queue",
+    "Pulsanti & Buzzer": "Buttons & Buzzer",
+    "Telemetria & Log": "Telemetry & Logs",
+    "Segnale Wi-Fi": "Wi-Fi Signal",
+    "SD libera: -- MB": "Free SD: -- MB",
+    "Countdown spegnimento automatico lampada CCFL": "CCFL lamp auto-off countdown",
+    "Lampada spenta": "Lamp off",
+    "Tema": "Theme",
+    "Scegli colore": "Choose color",
+    "Colore interfaccia": "Interface color",
+    "Colore": "Color",
+    "Colore libero": "Custom color",
+    "Riavvia Raspberry Pi": "Reboot Raspberry Pi",
+    "Riavvia": "Reboot",
+    "Scansione...": "Scanning...",
+    "Dashboard Scanner": "Scanner Dashboard",
+    "Pronto": "Ready",
+    "saned Rete": "Network saned",
+    "Preriscalda": "Warm up",
+    "Spegni lampada": "Turn off lamp",
+    "Preriscalda lampada": "Warm up lamp",
+    "Console Scansione Rapida": "Quick Scan Console",
+    "Driver stock": "Stock driver",
+    "Titolo documento (opzionale)": "Document title (optional)",
+    "Es. Fattura luce, Contratto... (vuoto = automatico)": "e.g. Electric bill, Contract... (blank = auto)",
+    "Risoluzione": "Resolution",
+    "75 DPI (bozza)": "75 DPI (draft)",
+    "150 DPI (OCR veloce)": "150 DPI (fast OCR)",
+    "300 DPI (documenti HD)": "300 DPI (HD docs)",
+    "600 DPI (alta def.)": "600 DPI (high res)",
+    "Modalità": "Mode",
+    "Scala di grigi": "Grayscale",
+    "Colore RGB": "RGB Color",
+    "Bianco/Nero": "Black & White",
+    "Area di scansione": "Scan area",
+    "Ricevuta (105×210 mm)": "Receipt (105×210 mm)",
+    "Intero (220×297 mm)": "Full bed (220×297 mm)",
+    "Personalizzato": "Custom",
+    "Larghezza (mm)": "Width (mm)",
+    "Altezza (mm)": "Height (mm)",
+    "Scansiona → Paperless": "Scan → Paperless",
+    "Scansiona & Scarica PDF": "Scan & Download PDF",
+    "Crea fascicolo": "Start batch",
+    "Fascicolo attivo ·": "Active batch ·",
+    "pag.": "pg.",
+    "Annulla": "Cancel",
+    "+ Aggiungi pagina": "+ Add page",
+    "Chiudi fascicolo": "Finish batch",
+    "Ultima Anteprima": "Latest Preview",
+    "Nessuna anteprima in RAM.": "No preview in RAM.",
+    "Ultimi PDF generati": "Recent PDFs",
+    "Nessun PDF generato in questa sessione.": "No PDF generated in this session.",
+    "Memoria RAM": "RAM Memory",
+    "Spenta": "Off",
+    "Tempo Medio (Caldo)": "Avg Time (Warm)",
+    "A freddo: --s": "Cold: --s",
+    "Documenti Inviati": "Uploaded Docs",
+    "Andamento Scansioni (Durata vs Peso)": "Scan Trends (Duration vs Size)",
+    "Durata (s)": "Duration (s)",
+    "Dimensione (KB)": "Size (KB)",
+    "Esegui almeno 2 scansioni per visualizzare il grafico a curve.": "Run at least 2 scans to display the trend chart.",
+    "Esegui almeno 2 scansioni per generare il grafico a curve.": "Run at least 2 scans to generate the trend chart.",
+    "Ripartizione Modalità": "Mode Breakdown",
+    "Storico locale": "Local history",
+    "Regolazione Rapida": "Quick Tuning",
+    "Applica": "Apply",
+    "Qualità JPEG": "JPEG Quality",
+    "Fast Warmup (patch niash)": "Fast Warmup (niash patch)",
+    "Standby Lampada CCFL": "CCFL Lamp Standby",
+    "Azzera dati e grafici": "Reset data & charts",
+    "Azzeramento…": "Resetting…",
+    "Coda Persistente Paperless-ngx": "Persistent Paperless-ngx Queue",
+    "Se Paperless è offline, i PDF restano su SD e vengono reinviati e cancellati automaticamente al ripristino.": "If Paperless is offline, PDFs stay on SD and are automatically re-sent and deleted once back online.",
+    "Riprova coda ora": "Retry queue now",
+    "Documenti in attesa su SD (": "Pending documents on SD (",
+    "Nessun documento in attesa: tutti gli invii sono sincronizzati.": "No pending documents: all uploads are synced.",
+    "Coda vuota: nessun documento bloccato su SD.": "Queue empty: no stuck documents on SD.",
+    "Mappatura Granulare Pulsanti GPIO & Buzzer": "GPIO Buttons & Buzzer Mapping",
+    "Configura Click Breve e Pressione Lunga per ogni pulsante con DPI, colore, area e destinazione dedicati.": "Configure Short Click and Long Press for each button with dedicated DPI, color mode, area, and destination.",
+    "Salva configurazione": "Save configuration",
+    "Identifica Pulsanti Fisici": "Identify Physical Buttons",
+    "Premi i tasti dello scanner senza avviare scansioni per scoprire subito a quale GPIO corrispondono.": "Press the scanner buttons without starting scans to immediately see which GPIO pin they map to.",
+    "Identifica tasti": "Identify buttons",
+    "Ferma identifica": "Stop identifying",
+    "Sensibilità Pressione Lunga": "Long Press Sensitivity",
+    "Soglia pressione lunga": "Long press threshold",
+    "Tieni premuto finché parte l'azione lunga (con doppio beep se il buzzer è attivo).": "Hold until the long action triggers (with a double beep if the buzzer is enabled).",
+    "Feedback Buzzer Piezo (opzionale)": "Piezo Buzzer Feedback (optional)",
+    "Abilita buzzer attivo su GPIO": "Enable GPIO buzzer",
+    "Collega (+) al pin scelto e (-) a GND (es. GPIO 18 = Pin 12, GND = Pin 14).": "Connect (+) to the chosen pin and (-) to GND (e.g. GPIO 18 = Pin 12, GND = Pin 14).",
+    "Modalità buzzer passivo (PWM)": "Passive buzzer mode (PWM)",
+    "Genera onda quadra per buzzer/speaker da scheda madre PC.": "Generates a square wave for passive PC motherboard buzzers/speakers.",
+    "Frequenza PWM": "PWM Frequency",
+    "Tema sonoro (Melodie)": "Sound Theme (Melodies)",
+    "PC BIOS (usa frequenza Hz)": "PC BIOS (uses Hz frequency)",
+    "macOS (Chime armonico)": "macOS (Harmonic chime)",
+    "Windows (Notifica Fluent)": "Windows (Fluent notification)",
+    "Discreto (Micro-tick)": "Subtle (Micro-tick)",
+    "Lungo": "Long",
+    "Errore": "Error",
+    "Pin BCM Buzzer": "Buzzer BCM Pin",
+    "Impostazioni Hardware & Paperless": "Hardware & Paperless Settings",
+    "Configura connessione Paperless-ngx, lampada CCFL, driver": "Configure Paperless-ngx connection, CCFL lamp, driver",
+    "e condivisione": "and sharing",
+    "Salva e applica": "Save & apply",
+    "Connessione Paperless-ngx": "Paperless-ngx Connection",
+    "Non testato": "Not tested",
+    "Test connessione": "Test connection",
+    "URL Server Paperless": "Paperless Server URL",
+    "Incolla il token API di Paperless-ngx": "Paste your Paperless-ngx API token",
+    "Mostra": "Show",
+    "Nascondi": "Hide",
+    "Prefisso titolo PDF": "PDF title prefix",
+    "es. Scan": "e.g. Scan",
+    "Ritentativo coda (sec)": "Queue retry (sec)",
+    "Invio automatico a Paperless": "Auto-upload to Paperless",
+    "Carica automaticamente ogni scansione su Paperless.": "Automatically upload every scan to Paperless.",
+    "Default Scansione": "Scan Defaults",
+    "DPI default": "Default DPI",
+    "Modalità default": "Default mode",
+    "Lampada CCFL & Patch Driver niash": "CCFL Lamp & niash Driver Patch",
+    "Ricontrolla driver": "Recheck driver",
+    "Standby automatico lampada": "Auto lamp standby",
+    "Chiude l'handle SANE e spegne la lampada dopo il timeout.": "Closes the SANE handle and turns off the lamp after the timeout.",
+    "Timeout spegnimento lampada": "Lamp auto-off timeout",
+    "Verifica...": "Checking...",
+    "Taglia i 39s di loop a freddo in": "Cuts the 39s cold warmup loop in",
+    ". Attivabile al volo.": ". Can be toggled live.",
+    "Durata Fast Warmup a freddo": "Cold Fast Warmup duration",
+    "Auto-Contrasto software": "Software Auto-Contrast",
+    "Compensa i bianchi quando la lampada CCFL è appena partita.": "Compensates whites when the CCFL lamp has just turned on.",
+    "Scanner di Rete (saned)": "Network Scanner (saned)",
+    "Condividi scanner via rete (porta 6566)": "Share scanner over network (port 6566)",
+    "Rilascia la USB da ScanBox e attiva": "Releases USB from ScanBox and enables",
+    "per scansionare da PC (es. NAPS2 / SANE). Sincronizzato col pulsante in alto.": "to scan from PC (e.g. NAPS2 / SANE). Synced with the top button.",
+    "Rete Wi-Fi & Hotspot di emergenza": "Wi-Fi Network & Emergency Hotspot",
+    "Cerca reti": "Scan networks",
+    "Stato Wi-Fi: verifica in corso...": "Wi-Fi status: checking...",
+    "Nome rete (SSID)": "Network name (SSID)",
+    "Es. WiFi-Ufficio": "e.g. Office-WiFi",
+    "Password Wi-Fi": "Wi-Fi Password",
+    "Lascia vuoto se aperta": "Leave blank if open",
+    "Salva e Connetti": "Save & Connect",
+    "Telemetria & Log Eventi Live": "Telemetry & Live Event Logs",
+    "Diagnostica in tempo reale del servizio": "Real-time diagnostics for service",
+    "Pulisci log": "Clear logs",
+    "Console Eventi": "Event Console",
+    "Chiudi e salva fascicolo": "Finish & save batch",
+    "Scegli dove salvare il documento multipagina.": "Choose where to save the multi-page document.",
+    "Lascia vuoto per nome automatico...": "Leave blank for automatic name...",
+    "Invia a Paperless-ngx": "Send to Paperless-ngx",
+    "Scarica PDF": "Download PDF",
+    "Anteprima": "Preview",
+    "Pagina precedente": "Previous page",
+    "Pagina successiva": "Next page",
+    "Chiudi": "Close",
+    "Controlli e navigazione mobile": "Mobile controls & navigation",
+    "Pronto · standby automatico": "Ready · auto standby",
+    "Preriscalda o spegni lampada": "Warm up or turn off lamp",
+    "Scansiona e invia a Paperless": "Scan and upload to Paperless",
+    "Coda": "Queue",
+    "Tasti": "Buttons",
+    "Log": "Logs",
+    "Scansione singola": "Single scan",
+    "+ Aggiungi a fascicolo": "+ Add to batch",
+    "Svuota fascicolo": "Clear batch",
+    "Preriscalda / Spegni lampada": "Warm up / Lamp off",
+    "Toggle Scanner Rete (saned)": "Toggle Network Scanner (saned)",
+    "Spegni Raspberry Pi": "Shutdown Raspberry Pi",
+    "CLICK BREVE": "SHORT CLICK",
+    "PRESSIONE LUNGA": "LONG PRESS",
+    "Click breve": "Short click",
+    "Pressione lunga": "Long press",
+    "Ricevuta": "Receipt",
+    "Intero": "Full",
+    "Operazione avviata": "Operation started",
+    "Scanner di rete ATTIVO (porta 6566)": "Network scanner ACTIVE (port 6566)",
+    "Modalità saned disattivata": "saned mode disabled",
+    "Riavvio in corso...": "Rebooting...",
+    "Spegnimento sicuro in corso... attendi 10s prima di staccare i 12V": "Safe shutdown in progress... wait 10s before unplugging 12V",
+    "Patch niash rilevata!": "niash patch detected!",
+    "Driver stock (patch non installata)": "Stock driver (patch not installed)",
+    "Parametri rapidi applicati": "Quick settings applied",
+    "Tutte le impostazioni salvate": "All settings saved",
+    "Reinvio avviato": "Retry started",
+    "Suono disattivato per questo tasto": "Sound muted for this button",
+    "Fascicolo chiuso: invio a Paperless...": "Batch closed: uploading to Paperless...",
+    "Fascicolo chiuso: preparazione download PDF...": "Batch closed: preparing PDF download...",
+    "Inserisci il nome della rete Wi-Fi": "Enter the Wi-Fi network name",
+    "Errore salvataggio Wi-Fi": "Error saving Wi-Fi settings",
+    "Wi-Fi salvata! Il Pi si sta collegando alla nuova rete...": "Wi-Fi saved! The Pi is connecting to the new network...",
+    "Errore di rete durante il salvataggio": "Network error while saving",
+    "Paperless: Connesso": "Paperless: Connected",
+    "Paperless: Non conf.": "Paperless: Not set",
+    "Patch installata": "Patch installed",
+    "Patch installata (OFF)": "Patch installed (OFF)",
+    "Non configurato in config.env": "Not configured in config.env",
+    "Paperless non configurato": "Paperless not configured",
+    "Nessuna pagina nel fascicolo.": "No pages in the batch.",
+    "Ruota 90°": "Rotate 90°",
+    "Inviato a Paperless": "Sent to Paperless",
+    "In coda persistente": "In persistent queue",
+    "Solo locale": "Local only",
+    "Predefinito (Click / Lungo)": "Default (Click / Long)",
+    "Muto (nessun suono)": "Mute (no sound)",
+    "OK (Conferma)": "OK (Confirm)",
+    "Ascolta suono": "Preview sound",
+    "Test in corso...": "Testing...",
+    "Scorri a sinistra": "Scroll left",
+    "Scorri a destra": "Scroll right",
+    "Scanner in rete (saned)": "Network scanner (saned)",
+    "Preriscaldamento lampada": "Lamp warming up",
+    "Invio a Paperless": "Uploading to Paperless",
+    "IN CORSO": "RUNNING",
+    "Lampada accesa · Scansione": "Lamp on · Scanning",
+    "Spegnimento lampada": "Turning lamp off",
+    "Lampada calda": "Lamp warm",
+    "Porta 6566 attiva · USB condivisa": "Port 6566 active · USB shared",
+    "Operazione in corso...": "Operation in progress...",
+    "Invio a Paperless-ngx": "Uploading to Paperless-ngx",
+    "Caricamento documento PDF...": "Uploading PDF document...",
+    "Standby automatico · tocca ⏻ per spegnere": "Auto standby · tap ⏻ to turn off",
+    "Pronta per scansione immediata": "Ready for instant scan",
+    "Pronto · standby manuale": "Ready · manual standby",
+    "Ricerca reti Wi-Fi in corso...": "Scanning Wi-Fi networks...",
+    "Modalità Hotspot attiva": "Hotspot mode active",
+    "Connesso a:": "Connected to:",
+    "Errore lettura stato Wi-Fi": "Error reading Wi-Fi status",
+    "Correzione inclinazione (carrello)": "Skew Correction (carriage)",
+    "Correzione inclinazione": "Skew correction",
+    "Ruota leggermente le scansioni per compensare l'inclinazione meccanica del carrello (+ orario, - antiorario).": "Slightly rotates scans to compensate for mechanical carriage skew (+ clockwise, - counter-clockwise).",
+    "Salva": "Save",
+    "Invia": "Send",
+    "Scarica": "Download",
+    "Riprova": "Retry",
+    "Elimina": "Delete",
+    "Rimuovi": "Remove",
+    "URL o Token mancanti": "Missing URL or Token",
+    "Connessione USB scanner...": "Connecting USB scanner...",
+    "Calibrazione rapida (a caldo)...": "Fast calibration (warm)...",
+    "Riscaldamento & calibrazione lampada CCFL...": "CCFL lamp warmup & calibration...",
+    "USB condivisa via saned (rete)": "USB shared via saned (network)",
+    "Preriscaldamento lampada CCFL...": "Warming up CCFL lamp...",
+    "Modalità Scanner di Rete (saned) ATTIVA: USB liberata per la rete": "Network Scanner (saned) ACTIVE: USB released for network",
+    "Modalità Scanner di Rete (saned) DISATTIVATA: controllo tornato a ScanBox": "Network Scanner (saned) DISABLED: control returned to ScanBox",
+    "Scanner occupato: comando ignorato": "Scanner busy: command ignored",
+    "Avvio preriscaldamento lampada CCFL...": "Starting CCFL lamp warmup...",
+    "Lampada spenta (standby)": "Lamp off (standby)",
+    "Statistiche, contatori e dati grafici azzerati": "Statistics, counters, and chart data reset",
+    "Disattiva prima Modalità saned": "Disable saned mode first",
+    "Fascicolo svuotato": "Batch cleared",
+    "Configurazione aggiornata e salvata": "Configuration updated and saved",
+    "Log puliti": "Logs cleared",
+    "Azzerare tutti i contatori, i grafici e la cronologia scansioni?\n(Le impostazioni e i tasti non verranno toccati.)": "Reset all counters, charts, and scan history?\n(Settings and button mappings will not be touched.)",
+    "risposta non valida": "invalid response",
+    "Errore di rete durante l'azzeramento": "Network error while resetting",
+    "Ruota leggermente ogni scansione (+ orario, - antiorario)": "Slightly rotates each scan (+ clockwise, - counter-clockwise)",
+    "A freddo:": "Cold:",
+    "Apri": "Open",
+    "BREVE": "SHORT",
+    "LUNGO": "LONG",
+    "LUNGA": "LONG",
+    "PAGINE": "PAGES",
+    "PAGINA": "PAGE",
+    "Grigi": "Gray",
+    "Fascicolo (": "Batch (",
+    "In ascolto... premi un tasto fisico sullo scanner (breve o lungo): nessuna scansione partirà.": "Listening... press a physical button on the scanner (short or long): no scan will start.",
+    "Invia Paperless": "Send to Paperless",
+    "Lampada calda · Sempre ON": "Lamp warm · Always ON",
+    "Segnale test inviato": "Test signal sent",
+    "Suono tasto": "Button sound",
+    "Azzerare tutti i contatori, i grafici e la cronologia scansioni? (Le impostazioni e i tasti non verranno toccati.)": "Reset all counters, charts, and scan history?\n(Settings and button mappings will not be touched.)",
+    "Aggiornamenti & Fork GitHub": "Updates & GitHub Forks",
+    "Aggiorna da GitHub Releases o da un fork (preserva config.env, impostazioni, statistiche e coda).": "Update from GitHub Releases or any fork (preserves config.env, settings, stats, and queue).",
+    "Versione: --": "Version: --",
+    "Controlla aggiornamenti": "Check for updates",
+    "Aggiorna ora": "Update now",
+    "Inserisci un repository GitHub (owner/repo) e clicca Controlla aggiornamenti.": "Enter a GitHub repository (owner/repo) and click Check for updates.",
+    "Controllo su GitHub in corso...": "Checking GitHub...",
+    "Errore di rete durante il controllo": "Network error while checking updates",
+    "Download e verifica aggiornamento in corso...": "Downloading and verifying update...",
+    "Aggiornamento completato: riavvio servizio...": "Update complete: restarting service...",
+    "Errore di rete durante l'aggiornamento": "Network error while updating",
+    "Formato repository non valido (usa owner/repo)": "Invalid repository format (use owner/repo)"
+  },
+  "patterns": [
+    [
+      "^SD libera:\\s*(.+)$",
+      "Free SD: $1"
+    ],
+    [
+      "^A freddo:\\s*(.+)$",
+      "Cold: $1"
+    ],
+    [
+      "^Coda\\s+(\\d+)$",
+      "Queue $1"
+    ],
+    [
+      "^Totale:\\s*(\\d+)\\s*pag\\.\\s*\\((\\d+)\\s*oggi\\)$",
+      "Total: $1 pg. ($2 today)"
+    ],
+    [
+      "^Calda\\s+(.+)$",
+      "Warm $1"
+    ],
+    [
+      "^Fast Warmup ATTIVO \\((.+?)\\)$",
+      "Fast Warmup ON ($1)"
+    ],
+    [
+      "^Fascicolo \\((.+?)\\)$",
+      "Batch ($1)"
+    ],
+    [
+      "^Pag\\s+(\\d+)$",
+      "Pg $1"
+    ],
+    [
+      "^Fascicolo · Pagina (\\d+) di (\\d+)$",
+      "Batch · Page $1 of $2"
+    ],
+    [
+      "^Ultima anteprima · (.+)$",
+      "Latest preview · $1"
+    ],
+    [
+      "^Preriscaldamento · (.+)$",
+      "Warming up · $1"
+    ],
+    [
+      "^Scansione · (.+)$",
+      "Scanning · $1"
+    ],
+    [
+      "^Pronto · standby (\\d+) min$",
+      "Ready · standby $1 min"
+    ],
+    [
+      "^Paperless OK \\((.+?)\\)$",
+      "Paperless OK ($1)"
+    ],
+    [
+      "^Errore Paperless:\\s*(.+)$",
+      "Paperless error: $1"
+    ],
+    [
+      "^Connesso \\((.+?)\\)$",
+      "Connected ($1)"
+    ],
+    [
+      "^Errore:\\s*(.+)$",
+      "Error: $1"
+    ],
+    [
+      "^Errore azzeramento:\\s*(.+)$",
+      "Reset error: $1"
+    ],
+    [
+      "^Suono:\\s*(.+)$",
+      "Sound: $1"
+    ],
+    [
+      "^Simulato GPIO (\\d+) \\((.+?)\\)$",
+      "Simulated GPIO $1 ($2)"
+    ],
+    [
+      "^Vuoi davvero riavviare il Raspberry Pi Zero W\\?$",
+      "Do you really want to reboot the Raspberry Pi Zero W?"
+    ],
+    [
+      "^Vuoi davvero spegnere in modo sicuro il Raspberry Pi Zero W\\?$",
+      "Do you really want to safely shut down the Raspberry Pi Zero W?"
+    ],
+    [
+      "^(\\d+) pagin[ae] pront[ae] per il PDF\\. Dove vuoi salvarlo\\?$",
+      "$1 page(s) ready for PDF. Where would you like to save it?"
+    ],
+    [
+      "^(.+?) · segnale non rilevato$",
+      "$1 · no signal detected"
+    ],
+    [
+      "^GPIO (\\d+) \\(Pin fisico (\\d+)\\)$",
+      "GPIO $1 (Physical pin $2)"
+    ],
+    [
+      "^Scansione in corso \\((.+?)\\)\\.\\.\\.$",
+      "Scanning ($1)..."
+    ],
+    [
+      "^Fast Warmup lampada \\((.+?)\\)\\.\\.\\.$",
+      "Lamp Fast Warmup ($1)..."
+    ],
+    [
+      "^Acquisita a caldo \\((.+?)\\)$",
+      "Scanned warm ($1)"
+    ],
+    [
+      "^Acquisita a freddo \\((.+?)\\)$",
+      "Scanned cold ($1)"
+    ],
+    [
+      "^Lampada calda e pronta \\((.+?)\\)$",
+      "Lamp warm and ready ($1)"
+    ],
+    [
+      "^Salvato in coda persistente su SD: (.+?) \\(verrà reinviato e poi eliminato\\)$",
+      "Saved to persistent SD queue: $1 (will retry and auto-delete)"
+    ],
+    [
+      "^Inviato a Paperless: (.+)$",
+      "Uploaded to Paperless: $1"
+    ],
+    [
+      "^Coda persistente: (.+?) inviato a Paperless ed eliminato dal Pi$",
+      "Persistent queue: $1 uploaded to Paperless and removed from Pi"
+    ],
+    [
+      "^Errore worker coda: (.+)$",
+      "Queue worker error: $1"
+    ],
+    [
+      "^Errore avvio saned: (.+)$",
+      "Failed to start saned: $1"
+    ],
+    [
+      "^Richiesto (.+?) sicuro del Raspberry Pi\\.\\.\\.$",
+      "Requested safe $1 of Raspberry Pi..."
+    ],
+    [
+      "^Riavvio connessione USB \\((.+?)\\)\\.\\.\\.$",
+      "Restarting USB connection ($1)..."
+    ],
+    [
+      "^PDF pronto per download: (.+)$",
+      "PDF ready for download: $1"
+    ],
+    [
+      "^\\[(.+?)\\] Scansione singola \\((.+?)\\)$",
+      "[$1] Single scan ($2)"
+    ],
+    [
+      "^\\[(.+?)\\] Pagina (\\d+) nel fascicolo \\((.+?)\\)$",
+      "[$1] Page $2 added to batch ($3)"
+    ],
+    [
+      "^Fascicolo: (\\d+) pagina/e in coda$",
+      "Batch: $1 page(s) queued"
+    ],
+    [
+      "^\\[(.+?)\\] Fascicolo PDF pronto: (.+)$",
+      "[$1] Batch PDF ready: $2"
+    ],
+    [
+      "^\\[(.+?)\\] Fascicolo svuotato$",
+      "[$1] Batch cleared"
+    ],
+    [
+      "^\\[IDENTIFICA\\] GPIO (\\d+) \\(Pressione lunga\\)$",
+      "[IDENTIFY] GPIO $1 (Long press)"
+    ],
+    [
+      "^\\[IDENTIFICA\\] GPIO (\\d+) \\(Click breve\\)$",
+      "[IDENTIFY] GPIO $1 (Short click)"
+    ],
+    [
+      "^Standby automatico dopo (\\d+) min \\(lampada spenta\\)$",
+      "Auto standby after $1 min (lamp off)"
+    ],
+    [
+      "^GPIO non attivi: (.+)$",
+      "GPIO inactive: $1"
+    ],
+    [
+      "^GPIO attivi \\((.+?)\\) sui pin (.+?) \\(breve \\+ lungo\\)$",
+      "GPIO active ($1) on pins $2 (short + long)"
+    ],
+    [
+      "^Errore lettura GPIO: (.+)$",
+      "GPIO read error: $1"
+    ],
+    [
+      "^\\[SKEW\\] Applicata rotazione (.+)$",
+      "[SKEW] Applied rotation $1"
+    ],
+    [
+      "^\\[SKEW\\] Errore rotazione: (.+)$",
+      "[SKEW] Rotation error: $1"
+    ],
+    [
+      "^Rimossa pagina (.+)$",
+      "Removed page $1"
+    ],
+    [
+      "^Ruotata di 90° la pagina (.+)$",
+      "Rotated page $1 by 90°"
+    ],
+    [
+      "^Rimosso dalla coda persistente: (.+)$",
+      "Removed from persistent queue: $1"
+    ],
+    [
+      "^Wi-Fi aggiornata: connessione a (.+)\\.\\.\\.$",
+      "Wi-Fi updated: connecting to $1..."
+    ],
+    [
+      "^Test Paperless OK \\((.+?)\\)$",
+      "Paperless test OK ($1)"
+    ],
+    [
+      "^Test Paperless fallito: (.+)$",
+      "Paperless test failed: $1"
+    ],
+    [
+      "^ERRORE: (.+)$",
+      "ERROR: $1"
+    ],
+    [
+      "^ScanBox avviato su (.+?) · Patch niash: (.+?) · Coda: (\\d+)$",
+      "ScanBox started on $1 · niash patch: $2 · Queue: $3"
+    ],
+    [
+      "^Tasto\\s+(\\d+)(.*)$",
+      "Button $1$2"
+    ],
+    [
+      "^Versione:\\s*(.+)$",
+      "Version: $1"
+    ],
+    [
+      "^Disponibile (.+?) \\((.+?)\\) su (.+)$",
+      "Available $1 ($2) on $3"
+    ],
+    [
+      "^Già aggiornato \\((.+?)\\) su (.+)$",
+      "Already up to date ($1) on $2"
+    ],
+    [
+      "^Aggiornato a (.+?)! Riavvio servizio in corso\\.\\.\\.$",
+      "Updated to $1! Restarting service..."
+    ],
+    [
+      "^Errore controllo aggiornamenti:\\s*(.+)$",
+      "Update check error: $1"
+    ],
+    [
+      "^Errore aggiornamento:\\s*(.+)$",
+      "Update error: $1"
+    ],
+    [
+      "^Aggiornare ScanBox da (.+?)\\? \\(config\\.env, impostazioni e coda resteranno intatti\\.\\)$",
+      "Update ScanBox from $1?\n(config.env, settings, and queue will stay intact.)"
+    ],
+    [
+      "^Aggiornamento applicato: (.+?)\\. Riavvio servizio\\.\\.\\.$",
+      "Update applied: $1. Restarting service..."
+    ],
+    [
+      "^Versione:\\s*(.+)$",
+      "Version: $1"
+    ],
+    [
+      "^Disponibile (.+?) \\((.+?)\\) su (.+)$",
+      "Available $1 ($2) on $3"
+    ],
+    [
+      "^Già aggiornato \\((.+?)\\) su (.+)$",
+      "Already up to date ($1) on $2"
+    ],
+    [
+      "^Aggiornato a (.+?)! Riavvio servizio in corso\\.\\.\\.$",
+      "Updated to $1! Restarting service..."
+    ],
+    [
+      "^Errore controllo aggiornamenti:\\s*(.+)$",
+      "Update check error: $1"
+    ],
+    [
+      "^Errore aggiornamento:\\s*(.+)$",
+      "Update error: $1"
+    ],
+    [
+      "^Aggiornare ScanBox da (.+?)\\? \\(config\\.env, impostazioni e coda resteranno intatti\\.\\)$",
+      "Update ScanBox from $1?\n(config.env, settings, and queue will stay intact.)"
+    ],
+    [
+      "^Aggiornamento applicato: (.+?)\\. Riavvio servizio\\.\\.\\.$",
+      "Update applied: $1. Restarting service..."
+    ]
+  ]
+}
