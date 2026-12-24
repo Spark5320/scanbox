@@ -106,6 +106,15 @@ ScanBox automatically loads every `*.json` file inside `/opt/scanbox/locales/`.
 
 ---
 
+## Compatibility
+
+* **Tested Setup:** Built and tested exclusively on a **Raspberry Pi Zero W** running **DietPi** (Debian-based) with an **HP ScanJet 3400c** (USB, SANE `niash` backend).
+* **Other Raspberry Pi Models:** Should work out of the box on Pi Zero 2 W, 2, 3, and 4 (same 40-pin header and `/dev/gpiochip0`). **Raspberry Pi 5** is not officially supported because its RP1 controller uses a different GPIO chip.
+* **Other Linux Boards / x86 PCs:** On Debian/Ubuntu-based systems, the Web UI, SANE scanning, and Paperless-ngx queue work normally; GPIO buttons and buzzer are automatically disabled if `/dev/gpiochip0` is not available.
+* **Docker & Other Scanners:** Containers (Docker/Podman) and non-`niash` scanners are not officially tested. If you want to adapt ScanBox for other hardware, **forks are welcome**—you can install and update directly from your own fork via `install.sh` or the Web UI.
+
+---
+
 ## Hardware & GPIO Wiring
 
 * **Tested Setup:** Raspberry Pi Zero W (DietPi) + HP ScanJet 3400c (USB, SANE `niash` backend).
