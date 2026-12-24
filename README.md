@@ -14,15 +14,15 @@ Scan directly to **Paperless-ngx** or download single/multi-page PDFs from a lig
 
 | Dashboard & Quick Scan | Hardware, Wi-Fi & Updater |
 | :---: | :---: |
-| ![Dashboard](docs/screenshots/dashboard.png) | ![Hardware](docs/screenshots/hardware.png) |
+| ![Dashboard](docs/screenshots/1.png) | ![Hardware](docs/screenshots/4.png) |
 
 | GPIO Buttons & Buzzer | Paperless Queue |
 | :---: | :---: |
-| ![GPIO](docs/screenshots/gpio.png) | ![Queue](docs/screenshots/queue.png) |
+| ![GPIO](docs/screenshots/3.png) | ![Queue](docs/screenshots/2.png) |
 
 | Telemetry & Live Event Logs |
 | :---: |
-| ![Logs](docs/screenshots/logs.png) |
+| ![Logs](docs/screenshots/5.png) |
 
 ---
 
