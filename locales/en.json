@@ -306,7 +306,9 @@
     "Nessuna interfaccia Wi-Fi rilevata su questo dispositivo (modalità cablata/Ethernet).": "No Wi-Fi interface detected on this device (wired/Ethernet mode).",
     "Nessuna interfaccia Wi-Fi rilevata su questo dispositivo.": "No Wi-Fi interface detected on this device.",
     "Nessun controller GPIO rilevato: pulsanti fisici disattivati (modalità Linux generico)": "No GPIO controller detected: physical buttons disabled (generic Linux mode)",
-    "non presente (Linux PC)": "not present (Linux PC)"
+    "non presente (Linux PC)": "not present (Linux PC)",
+    "Disco libero: -- MB": "Free disk: -- MB",
+    "disattivo (gpiod non installato)": "disabled (gpiod not installed)"
   },
   "patterns": [
     [
@@ -620,6 +622,18 @@
     [
       "^Vuoi davvero (.+) questo dispositivo\\?$",
       "Are you sure you want to $1 this device?"
+    ],
+    [
+      "^Disco libero: (\\d+) MB · non presente \\(Linux PC\\)$",
+      "Free disk: $1 MB · GPIO not present (Linux PC)"
+    ],
+    [
+      "^Disco libero: (\\d+) MB · disattivo \\(gpiod non installato\\)$",
+      "Free disk: $1 MB · GPIO disabled (gpiod not installed)"
+    ],
+    [
+      "^Disco libero: (\\d+) MB · (.+)$",
+      "Free disk: $1 MB · $2"
     ]
   ]
 }
