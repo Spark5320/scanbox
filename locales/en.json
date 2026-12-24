@@ -288,7 +288,20 @@
     "Download e verifica aggiornamento in corso...": "Downloading and verifying update...",
     "Aggiornamento completato: riavvio servizio...": "Update complete: restarting service...",
     "Errore di rete durante l'aggiornamento": "Network error while updating",
-    "Formato repository non valido (usa owner/repo)": "Invalid repository format (use owner/repo)"
+    "Formato repository non valido (usa owner/repo)": "Invalid repository format (use owner/repo)",
+    "Semplice": "Simple",
+    "Avanzata": "Advanced",
+    "Simula": "Simulate",
+    "Azione": "Action",
+    "Destinazione": "Destination",
+    "Disabilitato": "Disabled",
+    "Smeraldo": "Emerald",
+    "Oceano": "Ocean",
+    "Ametista": "Amethyst",
+    "Ambra": "Amber",
+    "Corallo": "Coral",
+    "Ciano": "Cyan",
+    "Rosa": "Rose"
   },
   "patterns": [
     [
@@ -594,6 +607,10 @@
     [
       "^Aggiornamento applicato: (.+?)\\. Riavvio servizio\\.\\.\\.$",
       "Update applied: $1. Restarting service..."
+    ],
+    [
+      "niash patch:\\s*SI\\b",
+      "niash patch: YES"
     ]
   ]
 }
