@@ -1,0 +1,11 @@
+config.env
+settings.json
+stats.json
+queue/
+*.jpg
+*.jpeg
+*.png
+*.pdf
+*.bak*
+__pycache__/
+*.pyc
