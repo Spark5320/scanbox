@@ -10,3 +10,6 @@ queue/
 __pycache__/
 *.pyc
 version.json
+
+!docs/screenshots/
+!docs/screenshots/*.png
