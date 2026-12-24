@@ -13,3 +13,6 @@ version.json
 
 !docs/screenshots/
 !docs/screenshots/*.png
+
+!docs/hardware/
+!docs/hardware/*

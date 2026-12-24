@@ -119,3 +119,9 @@ ScanBox automatically loads every `*.json` file inside `/opt/scanbox/locales/`.
 | **Piezo Buzzer** *(optional)* | `GPIO 18` | **Pin 12** | `GND` (e.g. **Pin 14**) | Connect `(+)` to GPIO and `(-)` to `GND`. Supports active or passive (PWM) buzzers; pin can be changed in the Web UI (`GPIO 18 / 23 / 24 / 25 / 4`). |
 
 > **Tip:** Wire each button between its GPIO pin and any `GND` pin (for example Pin 6, 9, or 14)—no external pull-up resistors are required. If you are not sure which physical scanner button maps to which pin after soldering, use the **Identify buttons** tool in the **Buttons & Buzzer** tab to detect each press without triggering a scan.
+
+### Wiring Diagram & Motherboard Speaker
+
+| GPIO Wiring Diagram | PC Motherboard Piezo Speaker |
+| :---: | :---: |
+| ![GPIO Wiring](docs/hardware/wiring.jpeg) | ![Motherboard Piezo Speaker](docs/hardware/speaker.png) |
