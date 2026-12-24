@@ -4,10 +4,20 @@ set -euo pipefail
 REPO="${SCANBOX_REPO:-Spark5320/scanbox}"
 INSTALL_DIR="${SCANBOX_DIR:-/opt/scanbox}"
 SERVICE_NAME="scanbox"
-REQUIRED_PKGS=(curl tar python3 python3-pil python3-gpiod sane-utils libsane1 usbutils)
+REQUIRED_PKGS=(curl tar python3 python3-pil sane-utils libsane1 usbutils)
+APT_UPDATED=0
 
 step() { echo -e "\n==> $1"; }
 info() { echo "    $1"; }
+
+apt_update_once() {
+  if [[ "$APT_UPDATED" -eq 0 ]]; then
+    export DEBIAN_FRONTEND=noninteractive
+    info "Updating APT package index..."
+    apt-get update
+    APT_UPDATED=1
+  fi
+}
 
 if [[ $EUID -ne 0 ]]; then
   echo "Error: please run as root (e.g. sudo bash install.sh)"
@@ -37,13 +47,29 @@ for pkg in "${REQUIRED_PKGS[@]}"; do
 done
 
 if (( ${#MISSING_PKGS[@]} > 0 )); then
-  export DEBIAN_FRONTEND=noninteractive
-  info "Updating APT package index..."
-  apt-get update
+  apt_update_once
   info "Installing missing packages: ${MISSING_PKGS[*]}"
   apt-get install -y --no-install-recommends "${MISSING_PKGS[@]}"
 else
-  info "All dependencies are already installed (skipping apt)."
+  info "All core APT packages are already installed."
+fi
+
+# Check Python gpiod v2 (optional for GPIO buttons)
+if python3 -c "import gpiod; assert hasattr(gpiod, 'request_lines')" >/dev/null 2>&1; then
+  info "[OK] python gpiod (v2)"
+else
+  info "[MISSING] python gpiod (v2) — attempting install..."
+  apt_update_once
+  if apt-cache show python3-libgpiod >/dev/null 2>&1; then
+    info "Installing python3-libgpiod via APT..."
+    apt-get install -y --no-install-recommends python3-libgpiod || true
+  fi
+  if ! python3 -c "import gpiod; assert hasattr(gpiod, 'request_lines')" >/dev/null 2>&1; then
+    info "libgpiod v2 not provided by APT; trying pip (gpiod)..."
+    if command -v pip3 >/dev/null 2>&1 || apt-get install -y --no-install-recommends python3-pip; then
+      pip3 install --break-system-packages gpiod || info "Warning: gpiod v2 unavailable (physical GPIO buttons disabled; Web UI works normally)."
+    fi
+  fi
 fi
 
 step "[2/5] Querying GitHub (${REPO})..."
